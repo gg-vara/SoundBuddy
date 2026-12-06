@@ -13,6 +13,7 @@
 
 #include <Velopack.hpp>
 
+#include "src/helpers/CrashReport.h"
 #include "src/helpers/Platform.h"
 #include "src/logs/Logs.h"
 #include "version.h"
@@ -65,6 +66,7 @@ bool UpdateChecker::check(OnChecked onChecked) {
 
     // detached : a download cannot be interrupted, and must not delay quitting
     std::thread([state = _state, onChecked = std::move(onChecked)] {
+        crash::nameThread("update check");
         CheckResults results;
         std::unique_ptr<Velopack::UpdateManager> manager;
         std::optional<Velopack::UpdateInfo> update;

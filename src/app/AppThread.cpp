@@ -17,6 +17,7 @@
 
 #include "Controller.h"
 #include "Post.h"
+#include "src/helpers/CrashReport.h"
 #include "src/logs/Logs.h"
 
 namespace ui {
@@ -108,6 +109,7 @@ AppThread::AppThread(Shell& shell) {
     startAccepting();
 
     _thread = std::jthread([this, &shell] {
+        crash::nameThread("app");
         onThisThread() = true;
 
 #ifdef _WIN32

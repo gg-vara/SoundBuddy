@@ -16,6 +16,7 @@
 #include "LoopbackRedirect.h"
 #include "Pkce.h"
 #include "PlatformSession.h"
+#include "src/helpers/CrashReport.h"
 #include "src/helpers/Json.h"
 #include "src/i18n/Translations.h"
 #include "src/logs/Logs.h"
@@ -43,7 +44,10 @@ BrowserLogin::BrowserLogin(std::shared_ptr<PlatformSession> session, Callbacks c
     _session(std::move(session)),
     _callbacks(std::move(callbacks)),
     _client(APP_NAME "/" APP_CURRENT_VERSION),
-    _worker([this](const std::stop_token& stop) { _run(stop); }) {}
+    _worker([this](const std::stop_token& stop) {
+        crash::nameThread("browser login");
+        _run(stop);
+    }) {}
 
 BrowserLogin::~BrowserLogin() = default;
 

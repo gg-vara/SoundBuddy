@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "src/helpers/CrashReport.h"
 #include "src/settings/AppSettings.h"
 #include "src/i18n/Translations.h"
 #include "src/logs/Logs.h"
@@ -21,7 +22,10 @@ HeartbeatThread::HeartbeatThread(AppSettings::ConnectivityInfos connectivityInfo
     _connectivityInfos(std::move(connectivityInfos)),
     _onStatus(std::move(onStatus)),
     _client(APP_NAME "/" APP_CURRENT_VERSION),
-    _worker([this](const std::stop_token& stop) { _run(stop); }) {}
+    _worker([this](const std::stop_token& stop) {
+        crash::nameThread("heartbeat");
+        _run(stop);
+    }) {}
 
 // the worker thread, destroyed first, is asked to stop (which aborts the request in progress) and joined
 HeartbeatThread::~HeartbeatThread() = default;

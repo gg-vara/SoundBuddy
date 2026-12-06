@@ -18,6 +18,7 @@
 #include <ITunesXMLLibrary.hpp>
 #include <JSONLibrary.hpp>
 
+#include "src/helpers/CrashReport.h"
 #include "src/settings/AppSettings.h"
 #include "src/helpers/Compression.h"
 #include "src/helpers/Json.h"
@@ -32,7 +33,10 @@
 FeederThread::FeederThread(AppSettings::ConnectivityInfos connectivityInfos, Callbacks callbacks) :
     _connectivityInfos(std::move(connectivityInfos)),
     _callbacks(std::move(callbacks)),
-    _worker([this](const std::stop_token& stop) { _run(stop); }) {}
+    _worker([this](const std::stop_token& stop) {
+        crash::nameThread("feeder");
+        _run(stop);
+    }) {}
 
 // the worker thread, destroyed first, is asked to stop (which aborts the upload in progress) and joined
 FeederThread::~FeederThread() = default;

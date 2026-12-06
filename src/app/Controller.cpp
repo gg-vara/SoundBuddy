@@ -22,6 +22,7 @@
 #include <system_error>
 #include <utility>
 
+#include "src/helpers/CrashReport.h"
 #include "src/app/AppThread.h"
 #include "src/helpers/Json.h"
 #include "src/helpers/Platform.h"
@@ -455,6 +456,7 @@ void Controller::_disconnect() {
 
     // forgotten at once, the platform being told meanwhile. The previous logout, if any, ends first
     _logout = std::jthread { [session = _appSettings.session()](const std::stop_token& stop) {
+        crash::nameThread("logout");
         net::HttpClient client { APP_NAME "/" APP_CURRENT_VERSION };
         session->logout(client, stop);
     } };
