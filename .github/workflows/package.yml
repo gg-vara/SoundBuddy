@@ -137,3 +137,11 @@ jobs:
           # tagged on what was built here, not on what main has become
           SOUNDBUDDY_RELEASE_COMMIT: ${{ github.sha }}
         run: cmake --build --preset windows-release-unsigned-publish
+
+      # the debug info of what was released, kept out of the installer : scripts/symbolize-crash.sh turns a crash's addresses into
+      # functions and lines with it
+      - name: Release's debug info
+        if: github.event_name == 'push' || inputs.release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v${{ needs.version.outputs.version }}" build_release_unsigned/symbols/*.debug --clobber

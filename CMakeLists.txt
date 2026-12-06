@@ -134,6 +134,17 @@ if(WIN32)
             COMMENT "Moving debug info to $<TARGET_FILE_NAME:appExec>.debug"
             VERBATIM
         )
+    # release builds : the same, in symbols/ rather than next to the executable, whose folder Velopack packages. Attached to the
+    # GitHub release (.github/workflows/package.yml), read by scripts/symbolize-crash.sh
+    elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
+        set(SYMBOLS_FILE ${PROJECT_BINARY_DIR}/symbols/SoundBuddy-${PROJECT_VERSION}-win-x64.debug)
+        add_custom_command(TARGET appExec POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/symbols
+            COMMAND ${CMAKE_OBJCOPY} --only-keep-debug $<TARGET_FILE:appExec> ${SYMBOLS_FILE}
+            COMMAND ${CMAKE_OBJCOPY} --strip-debug $<TARGET_FILE:appExec>
+            COMMENT "Moving debug info to ${SYMBOLS_FILE}"
+            VERBATIM
+        )
     endif()
 elseif(APPLE)
     enable_language(OBJCXX)
