@@ -46,7 +46,17 @@ query ["ready",[]]
 
 `connect` starts a login through the browser : isolated, nothing is opened, and the `login` event gives the address instead. Opened in a browser, SoundVitrine's `bun run dev:seed` takes `testcurator` / `testpassword`, then comes back to the app. `tests/headless.test.ts` plays the browser itself (`logIn()`). Its log is `<data folder>/logs/soundbuddy.log`.
 
-Shouts still need the real music app : `runShouts` watches iTunes, so nothing replaces it in these runs yet.
+Shouts still need the real music app : `runShouts` watches iTunes, so nothing replaces it in these runs yet. On Windows, the session with iTunes runs in a process of its own, `SoundBuddy.exe --music-session`, which SoundBuddy starts itself (`src/workers/shout/win/MusicSession`) : it unsubscribes from iTunes as soon as its input closes, which Windows does when SoundBuddy ends, even by crashing. `tests/music_session_test.cpp` checks it against a fake session, as creating iTunes' COM object starts iTunes : never run `--music-session` by hand.
+
+## Diagnosing a crash
+
+On Windows, a crash leaves `<data folder>/crashes/crash-<date>.txt` (the exception, the thread's name, the stack as `SoundBuddy.exe+0x…` offsets) and a `.dmp` minidump beside it; the next start copies the report into the log (`Crash`, "A previous run crashed"). Only the latest 5 are kept. `src/helpers/CrashReport`.
+
+```sh
+scripts/msys2.sh scripts/symbolize-crash.sh <report or log> [<symbols>]
+```
+
+reads the frames back as functions and lines. The symbols are those of the release the report names (`SoundBuddy-<version>-win-x64.debug`, attached to it by `.github/workflows/package.yml`, downloaded with `gh`); a Debug build keeps them beside its executable (`build_ci/out/SoundBuddy.exe.debug`). The installed copy's reports are in `%LOCALAPPDATA%\SoundBuddy\crashes`; ask before reading them, as the real data folder. Windows' own record : `Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000}`, whose "Fault offset" is the same offset. `--simulate-crash`, with `--data-dir`, crashes on purpose (`tests/crash.test.ts`).
 
 ## Structure
 
