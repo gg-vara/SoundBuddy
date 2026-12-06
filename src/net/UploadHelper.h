@@ -22,6 +22,8 @@ class UploadHelper {
         net::HttpClient& client, const AppSettings::ConnectivityInfos& infos, std::string_view library, AppSettings::FeedFormat format,
         const std::stop_token& stop = {}
     ) {
+        if (!_isLoggedIn(infos)) return _notLoggedIn();
+
         net::Multipart form;
         form.addFile(
             "file", "library" + std::string { AppSettings::getFeedOutputExtension(format) }, AppSettings::getFeedOutputContentType(format),
@@ -37,6 +39,8 @@ class UploadHelper {
     static net::Response uploadShout(
         net::HttpClient& client, const AppSettings::ConnectivityInfos& infos, std::string_view shoutAsJson, const std::stop_token& stop = {}
     ) {
+        if (!_isLoggedIn(infos)) return _notLoggedIn();
+
         auto request = _request("POST", infos, "/api/v1/me/shouts");
         request.headers.push_back({ .name = "Content-Type", .value = "application/json" });
         request.body = std::string { shoutAsJson };
@@ -57,6 +61,11 @@ class UploadHelper {
     }
 
  private:
+    // workers run without a login too (the shouts watch the music app from startup) : their infos then have no session
+    static bool _isLoggedIn(const AppSettings::ConnectivityInfos& infos) { return infos.areOK && infos.session; }
+
+    static net::Response _notLoggedIn() { return { .error = std::string { i18n::tr("Waiting for appropriate credentials.") } }; }
+
     static net::Request _request(const char* method, const AppSettings::ConnectivityInfos& infos, std::string_view path) {
         net::Request request { .method = method, .url = infos.session->apiUrl() + std::string { path } };
         request.headers.push_back({ .name = "Accept-Language", .value = std::string { i18n::languageCode() } });

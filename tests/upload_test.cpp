@@ -37,5 +37,13 @@ int main() {
     unreachable.error = "connection refused";
     CHECK(UploadHelper::describeFailure(unreachable) == "connection refused", "failure : transport error");
 
+    // not logged in : the infos have no session, nothing is sent
+    net::HttpClient client { "test" };
+    const AppSettings::ConnectivityInfos loggedOut {};
+    const auto library = UploadHelper::uploadLibrary(client, loggedOut, "{}", AppSettings::FeedFormat::Compressed);
+    CHECK(!library.ok() && !library.error.empty() && library.status == 0, "not logged in : the library is not sent");
+    const auto shout = UploadHelper::uploadShout(client, loggedOut, "{}");
+    CHECK(!shout.ok() && !shout.error.empty() && shout.status == 0, "not logged in : the shout is not sent");
+
     return check::summary();
 }
