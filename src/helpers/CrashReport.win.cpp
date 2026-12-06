@@ -262,12 +262,14 @@ void prune(const std::filesystem::path& directory) {
 
 }  // namespace
 
+void logPreviousReports(const std::filesystem::path& directory) {
+    logNewReports(directory);
+    prune(directory);
+}
+
 void install(const std::filesystem::path& directory) {
     std::error_code error;
     std::filesystem::create_directories(directory, error);
-
-    logNewReports(directory);
-    prune(directory);
 
     const auto path = directory.wstring();
     if (path.size() >= state.directory.size()) {

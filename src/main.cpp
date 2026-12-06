@@ -82,6 +82,7 @@ int run(int argc, char** argv) {
     }
 
     logs::start(platform::dataDirectory() / "logs" / "soundbuddy.log");
+    crash::logPreviousReports(platform::dataDirectory() / "crashes");
     crash::install(platform::dataDirectory() / "crashes");
     crash::nameThread("main");
 

@@ -15,6 +15,7 @@
 namespace crash {
 
 // macOS writes its own crash reports
+void logPreviousReports(const std::filesystem::path& /*directory*/) {}
 void install(const std::filesystem::path& /*directory*/) {}
 
 void nameThread(std::string_view name) {

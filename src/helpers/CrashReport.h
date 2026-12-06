@@ -11,8 +11,10 @@
 // Windows only : macOS writes its own crash reports (Console, ~/Library/Logs/DiagnosticReports)
 namespace crash {
 
-// from now on, a crash or std::terminate writes there. The reports a previous run left are written to the log first, and only
-// the latest few crashes kept
+// the reports previous runs left there, written to the log : only the latest few crashes are kept
+void logPreviousReports(const std::filesystem::path& directory);
+
+// from now on, a crash or std::terminate writes there
 void install(const std::filesystem::path& directory);
 
 // names the calling thread, as crash reports, debuggers and profilers show it
