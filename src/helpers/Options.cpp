@@ -33,6 +33,8 @@ Parsed parse(const std::vector<std::string>& arguments) {
 
         if (argument == "--headless") {
             options.headless = true;
+        } else if (argument == "--simulate-crash") {
+            options.simulateCrash = true;
         } else if (argument == "--data-dir" || argument == "--library") {
             if (++index == arguments.size()) {
                 parsed.error = argument + " needs a path";
@@ -46,6 +48,7 @@ Parsed parse(const std::vector<std::string>& arguments) {
     if (!options.dataDirectory) {
         if (options.headless) parsed.error = "--headless needs --data-dir";
         if (options.libraryFile) parsed.error = "--library needs --data-dir";
+        if (options.simulateCrash) parsed.error = "--simulate-crash needs --data-dir";
     }
 
     return parsed;

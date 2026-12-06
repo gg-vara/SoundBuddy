@@ -46,6 +46,7 @@ function(soundbuddy_add_core target scope)
         target_sources(${target} PRIVATE
             ${src}/settings/AppSettings.win.cpp
             ${src}/helpers/Compression.win.cpp
+            ${src}/helpers/CrashReport.win.cpp
             ${src}/helpers/Platform.win.cpp
             ${src}/helpers/SecretStore.win.cpp
             ${src}/net/HttpClient.win.cpp
@@ -69,11 +70,14 @@ function(soundbuddy_add_core target scope)
             shell32 advapi32
             # the stored login
             crypt32
+            # crash minidumps
+            dbghelp
         )
     elseif(APPLE)
         target_sources(${target} PRIVATE
             ${src}/settings/AppSettings.mac.cpp
             ${src}/helpers/Compression.mac.cpp
+            ${src}/helpers/CrashReport.mac.cpp
             ${src}/helpers/Platform.mac.mm
             ${src}/helpers/SecretStore.mac.cpp
             ${src}/net/HttpClient.mac.mm

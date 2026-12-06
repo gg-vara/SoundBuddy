@@ -97,6 +97,12 @@ set_tests_properties(headless PROPERTIES ENVIRONMENT
     "SOUNDBUDDY_DEBUG_BUILD=$<CONFIG:Debug>;SOUNDBUDDY_EXE=$<TARGET_FILE:appExec>;SOUNDBUDDY_LIBRARY=${PROJECT_SOURCE_DIR}/deps/ItunesLibraryParser/tests/samples/iTunes Music Library (S).xml"
 )
 
+# what a crash of the real executable leaves : Windows only, macOS writing its own crash reports
+if(WIN32)
+    add_test(NAME crash COMMAND ${BUN_EXECUTABLE} test ./crash.test.ts WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(crash PROPERTIES ENVIRONMENT "SOUNDBUDDY_EXE=$<TARGET_FILE:appExec>")
+endif()
+
 # the real window, which Debug builds open when they start : one test at a time, as it takes the focus.
 # Not on GitHub's runners, where WebView2 never shows a page
 if(WIN32 AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT DEFINED ENV{CI})

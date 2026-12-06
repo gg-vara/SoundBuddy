@@ -16,6 +16,7 @@
 #include <shellapi.h>
 #endif
 
+#include "src/helpers/CrashReport.h"
 #include "src/helpers/Options.h"
 #include "src/helpers/Platform.h"
 #include "src/logs/Logs.h"
@@ -81,6 +82,10 @@ int run(int argc, char** argv) {
     }
 
     logs::start(platform::dataDirectory() / "logs" / "soundbuddy.log");
+    crash::install(platform::dataDirectory() / "crashes");
+    crash::nameThread("main");
+
+    if (options.simulateCrash) crash::simulate();
 
     // must run first : handles install / update / uninstall hooks, and may exit the process right away.
     // Not when isolated, as it also applies the updates already downloaded
