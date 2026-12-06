@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 
+#include "src/helpers/CrashReport.h"
 #include "src/settings/AppSettings.h"
 #include "src/net/UploadHelper.h"
 #include "src/i18n/Translations.h"
@@ -21,7 +22,10 @@ ShoutUploader::ShoutUploader(AppSettings::ConnectivityInfos connectivityInfos, w
     _connectivityInfos(std::move(connectivityInfos)),
     _onMessage(std::move(onMessage)),
     _client(APP_NAME "/" APP_CURRENT_VERSION),
-    _worker([this](const std::stop_token& stop) { _uploadQueuedShouts(stop); }) {}
+    _worker([this](const std::stop_token& stop) {
+        crash::nameThread("shout uploader");
+        _uploadQueuedShouts(stop);
+    }) {}
 
 // the worker thread, destroyed first, is asked to stop (which aborts the upload in progress) and joined
 ShoutUploader::~ShoutUploader() = default;

@@ -16,11 +16,15 @@
 #include <shellapi.h>
 #endif
 
+#include "src/helpers/CrashReport.h"
 #include "src/helpers/Options.h"
 #include "src/helpers/Platform.h"
 #include "src/logs/Logs.h"
 #include "src/app/Headless.h"
 #include "src/ui/Run.h"
+#ifdef _WIN32
+#include "src/workers/shout/win/MusicSession.h"
+#endif
 #include "version.h"
 
 namespace {
@@ -80,7 +84,17 @@ int run(int argc, char** argv) {
         );
     }
 
+#ifdef _WIN32
+    // started by SoundBuddy, which logs what it tells : neither the log file, nor the updates, nor the single instance
+    if (options.musicSession) return music_session::serve();
+#endif
+
     logs::start(platform::dataDirectory() / "logs" / "soundbuddy.log");
+    crash::logPreviousReports(platform::dataDirectory() / "crashes");
+    crash::install(platform::dataDirectory() / "crashes");
+    crash::nameThread("main");
+
+    if (options.simulateCrash) crash::simulate();
 
     // must run first : handles install / update / uninstall hooks, and may exit the process right away.
     // Not when isolated, as it also applies the updates already downloaded

@@ -2,6 +2,17 @@
 
 Each section becomes the notes of its GitHub release, and of the update that installed copies download (see `cmake/velopack/vpk.cmake`).
 
+## Unreleased
+
+### Fixed
+
+- SoundBuddy no longer crashes when the music app starts, or the library is sent, while not logged in : what it would send waits for a login. iTunes no longer keeps the dead connection for minutes after such a crash
+
+### Changed
+
+- On Windows, the connection to iTunes runs in a process of its own : whatever ends SoundBuddy, even a crash, iTunes is cleanly disconnected at once, and a failure on the iTunes side no longer takes SoundBuddy down
+- On Windows, a crash leaves a report and a minidump in the `crashes` folder beside the logs, and the next start writes the report to the log. Each release comes with its debug info, to read them back
+
 ## 0.15.0
 
 > **Requires SoundVitrine 0.15.0 or newer** : SoundBuddy logs in through the browser, which earlier servers do not offer. It cannot connect to them.

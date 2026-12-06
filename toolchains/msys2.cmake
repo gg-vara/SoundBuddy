@@ -38,3 +38,7 @@ set(CMAKE_EXE_LINKER_FLAGS_INIT "-fuse-ld=lld")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "-fuse-ld=lld")
 
 set(CMAKE_CXX_FLAGS_DEBUG_INIT "-O0")  # added to CMake's -g
+# released builds keep their debug info, moved out of the executable (CMakeLists.txt) : a crash's addresses can be read back as
+# functions and lines. It does not change the code generated
+set(CMAKE_CXX_FLAGS_RELEASE_INIT "-g")  # added to CMake's -O3 -DNDEBUG
+set(CMAKE_C_FLAGS_RELEASE_INIT "-g")

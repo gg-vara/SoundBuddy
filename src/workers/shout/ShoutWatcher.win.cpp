@@ -10,14 +10,12 @@
 
 #include <chrono>
 #include <windows.h>
-#include <combaseapi.h>
 
-#include <exception>
 #include <stop_token>
+#include <string>
 
 #include "src/workers/shout/ShoutPayload.h"
-#include "src/workers/shout/win/iTunesCOMClient.h"
-#include "win/iTunesSession.h"
+#include "win/MusicSession.h"
 
 //
 bool ShoutWatcher::_waitForAvailableSession(const std::stop_token& stop) {
@@ -62,54 +60,19 @@ bool ShoutWatcher::_waitForAvailableSession(const std::stop_token& stop) {
     return false;
 }
 
-namespace {
-
-ShoutPayload toPayload(const iTunesCOMClient::Snapshot& snapshot) {
-    const auto& track = snapshot.track;
-
-    // no current track, shout empty
-    if (!track.exists) return ShoutPayload {};
-
-    ShoutPayload payload {};
-    payload.name = platform::narrow(track.name);
-    payload.album = platform::narrow(track.album);
-    payload.artist = platform::narrow(track.artist);
-    payload.genre = platform::narrow(track.genre);
-    payload.duration = track.duration;
-    payload.playedDate = platform::narrow(track.playedDate);
-    payload.skippedDate = platform::narrow(track.skippedDate);
-    payload.year = track.year;
-    payload.fileLocation = platform::narrow(track.location);
-    payload.positionMs = snapshot.positionMS;
-    payload.playing = snapshot.playing;
-
-    return payload;
-}
-
-}  // namespace
-
+// the session with iTunes runs in a process of its own (see music_session) : a crash of SoundBuddy leaves iTunes cleanly
+// unsubscribed, and one of the session does not take SoundBuddy down
 void ShoutWatcher::_execWatchSession(const std::stop_token& stop) {
-    // log..
-    _say(i18n::format(i18n::tr("Connecting to %1 ..."), { platform::musicAppName() }));
+    const auto musicApp = platform::musicAppName();
 
-    // initiate COM
-    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    _say(i18n::format(i18n::tr("Connecting to %1 ..."), { musicApp }));
+    _say(std::string { i18n::tr("Initializing communication...") });
 
-    try {
-        // log..
-        _say(std::string { i18n::tr("Initializing communication...") });
-
-        iTunesSession session;
-
-        // log..
-        _say(i18n::format(i18n::tr("Listening to %1 !"), { platform::musicAppName() }));
-
-        // process events
-        session.run(stop, [this](const iTunesCOMClient::Snapshot& snapshot) { _processPayload(toPayload(snapshot)); });
-    } catch (const std::exception& e) {
-        _say(e.what(), workers::MessageKind::Issue);
-    }
-
-    // uninitialize COM
-    CoUninitialize();
+    music_session::run(
+        stop, {
+                  .onListening = [this, &musicApp] { _say(i18n::format(i18n::tr("Listening to %1 !"), { musicApp })); },
+                  .onPayload = [this](const ShoutPayload& payload) { _processPayload(payload); },
+                  .onError = [this](const std::string& why) { _say(why, workers::MessageKind::Issue); },
+              }
+    );
 }

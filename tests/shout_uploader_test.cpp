@@ -10,6 +10,7 @@
 
 #include "Check.h"
 #include "TestSession.h"
+#include "src/settings/AppSettings.h"
 #include "src/workers/base/Message.h"
 #include "src/workers/shout/ShoutUploader.h"
 
@@ -42,6 +43,18 @@ long long millisecondsSince(std::chrono::steady_clock::time_point start) {
 }  // namespace
 
 int main() {
+    // not logged in (no session) : what the music app plays is reported as not sent, rather than crashing
+    {
+        Messages messages;
+        ShoutUploader uploader { AppSettings::ConnectivityInfos {}, messages.sink() };
+
+        uploader.upload("{}");
+        CHECK(uploader.waitForDrain(2s), "not logged in : queue drained");
+
+        const auto received = messages.get();
+        CHECK(received.size() == 1 && received[0].kind == workers::MessageKind::Issue, "not logged in : reported as an issue");
+    }
+
     // refused connection : the failure is reported, then the queue is drained
     {
         Messages messages;

@@ -12,12 +12,16 @@
 //   --data-dir <folder>  keeps to that folder (see platform::isolate)
 //   --library <file>     reads that iTunes XML library, with --data-dir
 //   --headless           no window : driven through its standard input and output (see ui::runHeadless), with --data-dir
+//   --music-session      Windows : the session with iTunes alone, which SoundBuddy runs itself (see music_session)
+//   --simulate-crash     crashes right after starting, to test crash reports (see crash::simulate), with --data-dir
 namespace options {
 
 struct Options {
     std::optional<std::filesystem::path> dataDirectory;
     std::optional<std::filesystem::path> libraryFile;
     bool headless = false;
+    bool simulateCrash = false;
+    bool musicSession = false;
 };
 
 struct Parsed {

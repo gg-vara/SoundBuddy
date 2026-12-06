@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 
+#include "src/helpers/CrashReport.h"
 #include "src/helpers/Platform.h"
 #include "src/helpers/Timestamps.h"
 #include "src/i18n/Translations.h"
@@ -16,7 +17,10 @@
 
 ShoutWatcher::ShoutWatcher(Callbacks callbacks) :
     _callbacks(std::move(callbacks)),
-    _worker([this](const std::stop_token& stop) { _run(stop); }) {}
+    _worker([this](const std::stop_token& stop) {
+        crash::nameThread("shout watcher");
+        _run(stop);
+    }) {}
 
 // the worker thread, destroyed first, is asked to stop (which ends the session in progress) and joined
 ShoutWatcher::~ShoutWatcher() = default;

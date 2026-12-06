@@ -62,6 +62,15 @@ soundbuddy_test(heartbeat)
 soundbuddy_test(feeder)
 soundbuddy_test(shout_watcher)
 
+# the session with iTunes in a process of its own, against a fake one : started, stopped, and orphaned by a killed parent
+if(WIN32)
+    add_executable(fake_music_session support/fake_music_session.cpp)
+    target_link_libraries(fake_music_session PRIVATE soundbuddy_tested_core)
+    set_target_properties(fake_music_session PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    soundbuddy_test(music_session ARGS $<TARGET_FILE:fake_music_session>)
+    add_dependencies(test_music_session fake_music_session)
+endif()
+
 # messages between the application and its page, checked against the page's types : the test writes them as TypeScript,
 # which tsc checks, with the page's compiler options (src/ui/page/tsconfig.json)
 set(PAGE_CONTRACT_DIR ${CMAKE_CURRENT_BINARY_DIR}/page_contract)
@@ -96,6 +105,12 @@ add_test(NAME headless COMMAND ${BUN_EXECUTABLE} test ./headless.test.ts WORKING
 set_tests_properties(headless PROPERTIES ENVIRONMENT
     "SOUNDBUDDY_DEBUG_BUILD=$<CONFIG:Debug>;SOUNDBUDDY_EXE=$<TARGET_FILE:appExec>;SOUNDBUDDY_LIBRARY=${PROJECT_SOURCE_DIR}/deps/ItunesLibraryParser/tests/samples/iTunes Music Library (S).xml"
 )
+
+# what a crash of the real executable leaves : Windows only, macOS writing its own crash reports
+if(WIN32)
+    add_test(NAME crash COMMAND ${BUN_EXECUTABLE} test ./crash.test.ts WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(crash PROPERTIES ENVIRONMENT "SOUNDBUDDY_EXE=$<TARGET_FILE:appExec>")
+endif()
 
 # the real window, which Debug builds open when they start : one test at a time, as it takes the focus.
 # Not on GitHub's runners, where WebView2 never shows a page
