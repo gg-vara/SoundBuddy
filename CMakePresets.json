@@ -121,7 +121,7 @@
             "name": "base",
             "hidden": true,
             "output": { "outputOnFailure": true },
-            "execution": { "noTestsAction": "error" },
+            "execution": { "noTestsAction": "error", "timeout": 180 },
             "filter": { "exclude": { "label": "network" } }
         },
         { "name": "windows-debug", "displayName": "Windows - unit tests", "inherits": "base", "configurePreset": "windows-debug" },

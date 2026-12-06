@@ -65,7 +65,7 @@ reads the frames back as functions and lines. The symbols are those of the relea
 - `src/ui/NativeShell` : what the native windows share, and how they exchange messages with the application thread. `src/ui/win`, `src/ui/mac` : what is theirs. `src/app/Headless` : the same application without one
 - `src/settings` : what the user sets, and where it is kept. `src/net` : HTTP, the login, uploads
 - `src/workers` : heartbeat, library feed, shouts. `*.win.cpp` and `*.mac.cpp` are the platform parts
-- `tests/` : one program per test, run by ctest. `headless.test.ts` drives the real executable without a window, `window.test.ts` the real window on Windows, in local Debug builds only, as WebView2 shows no page on GitHub's runners : windows flash and take the focus while it runs. The `network` label reaches public services, and is left out of default runs
+- `tests/` : one program per test, run by ctest. `headless.test.ts` drives the real executable without a window, `window.test.ts` the real window on Windows, in local Debug builds only, as WebView2 shows no page on GitHub's runners : windows flash and take the focus while it runs. The `network` label reaches public services, and is left out of default runs. The test presets stop a test after 3 minutes : a hang (a dialog waiting on CI, as the Keychain once did) fails at once rather than at the job's limit
 
 ## What SoundVitrine expects
 
