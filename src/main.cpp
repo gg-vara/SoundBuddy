@@ -22,6 +22,9 @@
 #include "src/logs/Logs.h"
 #include "src/app/Headless.h"
 #include "src/ui/Run.h"
+#ifdef _WIN32
+#include "src/workers/shout/win/MusicSession.h"
+#endif
 #include "version.h"
 
 namespace {
@@ -80,6 +83,11 @@ int run(int argc, char** argv) {
             { .dataDirectory = *options.dataDirectory, .libraryFile = options.libraryFile.value_or(std::filesystem::path {}) }
         );
     }
+
+#ifdef _WIN32
+    // started by SoundBuddy, which logs what it tells : neither the log file, nor the updates, nor the single instance
+    if (options.musicSession) return music_session::serve();
+#endif
 
     logs::start(platform::dataDirectory() / "logs" / "soundbuddy.log");
     crash::logPreviousReports(platform::dataDirectory() / "crashes");

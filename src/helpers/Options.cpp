@@ -35,6 +35,8 @@ Parsed parse(const std::vector<std::string>& arguments) {
             options.headless = true;
         } else if (argument == "--simulate-crash") {
             options.simulateCrash = true;
+        } else if (argument == "--music-session") {
+            options.musicSession = true;
         } else if (argument == "--data-dir" || argument == "--library") {
             if (++index == arguments.size()) {
                 parsed.error = argument + " needs a path";

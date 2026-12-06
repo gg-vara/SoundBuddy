@@ -53,6 +53,7 @@ function(soundbuddy_add_core target scope)
             ${src}/workers/shout/ShoutWatcher.win.cpp
             ${src}/workers/shout/win/iTunesCOMClient.cpp
             ${src}/workers/shout/win/iTunesSession.cpp
+            ${src}/workers/shout/win/MusicSession.cpp
         )
         target_compile_definitions(${target} ${scope} UNICODE _UNICODE)
         target_link_libraries(${target} ${scope}
