@@ -1,7 +1,7 @@
 # SoundBuddy
 
 [![CodeFactor](https://www.codefactor.io/repository/github/gg-vara/soundbuddy/badge)](https://www.codefactor.io/repository/github/gg-vara/soundbuddy)
-[![Codacy Badge](https://app.codacy.com/project/badge/Grade/b569eb64104e42589fd8825098562243)](https://www.codacy.com/gh/Amphaal/SoundBuddy/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=Amphaal/SoundBuddy&amp;utm_campaign=Badge_Grade)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/b569eb64104e42589fd8825098562243)](https://www.codacy.com/gh/gg-vara/SoundBuddy/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=gg-vara/SoundBuddy&amp;utm_campaign=Badge_Grade)
 
 Small companion app that feeds SoundVitrine with ITunes / Music library metadata !
 
@@ -86,6 +86,12 @@ On Windows, clangd and CMake are taken from the CLANG64 environment of `MSYS2_RO
 `SoundBuddy --data-dir <folder>` keeps to that folder : settings of previous versions are not imported, start at login stays off, nothing opens in other apps, no update is looked for, and it runs beside another instance. Add `--library <file>` to read that iTunes XML library, as the real one is otherwise left alone.
 
 `--headless` then removes the window : the app is driven through its standard input and output (see `src/app/Headless.h`), as `tests/headless.test.ts` does.
+
+### Crashes
+
+On Windows, a crash leaves a report and a minidump in `%LOCALAPPDATA%\LVNWL\SoundBuddy\crashes` (or the `crashes` folder of `--data-dir`), the latest 5 being kept. The next start copies the report into `logs/soundbuddy.log`, beside that folder. macOS writes its own reports, which its Console app shows.
+
+`scripts/msys2.sh scripts/symbolize-crash.sh <report>` turns a Windows report into functions and lines, with the debug info attached to the GitHub release since 0.15.1 (`SoundBuddy-X.Y.Z-win-x64.debug`).
 
 ### Static analysis and layout
 

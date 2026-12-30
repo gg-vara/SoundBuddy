@@ -56,7 +56,7 @@ On Windows, a crash leaves `<data folder>/crashes/crash-<date>.txt` (the excepti
 scripts/msys2.sh scripts/symbolize-crash.sh <report or log> [<symbols>]
 ```
 
-reads the frames back as functions and lines. The symbols are those of the release the report names (`SoundBuddy-<version>-win-x64.debug`, attached to it by `.github/workflows/package.yml`, downloaded with `gh`); a Debug build keeps them beside its executable (`build_ci/out/SoundBuddy.exe.debug`). The installed copy's reports are in `%LOCALAPPDATA%\SoundBuddy\crashes`; ask before reading them, as the real data folder. Windows' own record : `Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000}`, whose "Fault offset" is the same offset. `--simulate-crash`, with `--data-dir`, crashes on purpose (`tests/crash.test.ts`).
+reads the frames back as functions and lines. The symbols are those of the release the report names (`SoundBuddy-<version>-win-x64.debug`, attached to it by `.github/workflows/package.yml`, downloaded with `gh`); a Debug build keeps them beside its executable (`build_ci/out/SoundBuddy.exe.debug`). The installed copy's reports are in `%LOCALAPPDATA%\LVNWL\SoundBuddy\crashes`; ask before reading them, as the real data folder. Windows' own record : `Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000}`, whose "Fault offset" is the same offset. `--simulate-crash`, with `--data-dir`, crashes on purpose (`tests/crash.test.ts`).
 
 ## Structure
 
