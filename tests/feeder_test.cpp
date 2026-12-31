@@ -9,6 +9,7 @@
 #include <exception>
 #include <filesystem>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -29,6 +30,7 @@ namespace {
 struct Report {
     std::mutex mutex;
     std::vector<workers::Message> messages;
+    std::string failure;
     bool filesGenerated = false;
     bool finished = false;
 
@@ -44,7 +46,13 @@ struct Report {
                     const std::scoped_lock lock { mutex };
                     filesGenerated = true;
                 },
+            .onSending = {},
             .onSent = {},
+            .onFailed =
+                [this](const std::string& why) {
+                    const std::scoped_lock lock { mutex };
+                    failure = why;
+                },
             .onFinished =
                 [this] {
                     const std::scoped_lock lock { mutex };
@@ -96,6 +104,7 @@ int main() {
             !report.messages.empty() && report.messages.back().kind == workers::MessageKind::Issue,
             "ends on an issue : no library, or platform unreachable"
         );
+        CHECK(report.failure == report.messages.back().text, "the failure is told on its own too");
         if (hasLibrary) {
             CHECK(report.filesGenerated, "library export written");
             CHECK(

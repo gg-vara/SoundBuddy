@@ -87,8 +87,8 @@ int main(int argc, char* argv[]) {
 
     // events : every variant
     std::vector<std::string> events;
-    for (const auto connectivity : { heartbeat::Connectivity::Refused, heartbeat::Connectivity::Unreachable,
-                                     heartbeat::Connectivity::Checking, heartbeat::Connectivity::Connected }) {
+    for (const auto connectivity : { heartbeat::Connectivity::LoggedOut, heartbeat::Connectivity::Refused,
+                                     heartbeat::Connectivity::Unreachable, heartbeat::Connectivity::Checking, heartbeat::Connectivity::Connected }) {
         events.push_back(ui::page::statusEvent({ .text = "Status", .connectivity = connectivity }));
     }
     for (const auto tab : { Tab::Shout, Tab::Feeder }) {
@@ -105,8 +105,11 @@ int main(int argc, char* argv[]) {
     events.push_back(ui::page::nowPlayingEvent(nothing.json));
     events.push_back(ui::page::nowPlayingEvent({}));
     events.push_back(ui::page::settingsEvent(settings, /*canOpenPlatform=*/true));
-    events.push_back(ui::page::warningsEvent(/*hasWarnings=*/true));
-    events.push_back(ui::page::libraryEvent({ .tracks = 12, .leftOut = 3, .sent = true }));
+    events.push_back(ui::page::libraryEvent({ .tracks = 12, .leftOut = 3, .sent = true, .checkedAt = 1700000000000 }));
+    using Step = ui::page::LibraryRun::Step;
+    events.push_back(ui::page::libraryRunEvent({ .step = Step::Reading, .failedStep = {}, .failure = {} }));
+    events.push_back(ui::page::libraryRunEvent({ .step = Step::Sending, .failedStep = {}, .failure = {} }));
+    events.push_back(ui::page::libraryRunEvent({ .step = {}, .failedStep = Step::Sending, .failure = "Error" }));
     events.push_back(ui::page::updateEvent(/*searching=*/true, std::nullopt));
     using Kind = ui::page::UpdateResult::Kind;
     for (const auto kind : { Kind::Ready, Kind::UpToDate, Kind::NotInstalled, Kind::Failed }) {
@@ -115,7 +118,6 @@ int main(int argc, char* argv[]) {
         );
     }
     events.push_back(ui::page::panelEvent(ui::Panel::Preferences));
-    events.push_back(ui::page::panelEvent(ui::Panel::Warnings));
     events.push_back(ui::page::panelEvent(ui::Panel::About));
     events.push_back(ui::page::loginEvent({ .waiting = true, .url = "https://example.com/api/auth/oauth2/authorize", .error = {} }));
     events.push_back(ui::page::loginEvent({ .waiting = false, .url = {}, .error = "Access was denied" }));
@@ -140,8 +142,8 @@ int main(int argc, char* argv[]) {
         .nowPlaying = track.json,
         .settings = settings,
         .canOpenPlatform = true,
-        .hasWarnings = true,
-        .library = ui::page::Library { .tracks = 12, .leftOut = 3, .sent = false },
+        .library = ui::page::Library { .tracks = 12, .leftOut = 3, .sent = false, .checkedAt = 1700000000000 },
+        .libraryRun = { .step = Step::Reading, .failedStep = {}, .failure = {} },
         .searchingUpdates = true,
         .updateResult = ui::page::UpdateResult { .kind = Kind::Failed, .version = {}, .error = "Error" },
         .login = { .waiting = true, .url = "https://example.com/api/auth/oauth2/authorize", .error = {} },

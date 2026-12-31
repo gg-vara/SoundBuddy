@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const EXE = process.env.SOUNDBUDDY_EXE as string;
 const LIBRARY = process.env.SOUNDBUDDY_LIBRARY as string;
@@ -23,8 +23,8 @@ class App {
   private lines = 0;
   private waiters: { matches: (message: Message) => boolean; resolve: (message: Message) => void }[] = [];
 
-  constructor(dataDir: string, library = true) {
-    const args = [EXE, '--headless', '--data-dir', dataDir, ...(library ? ['--library', LIBRARY] : [])];
+  constructor(dataDir: string, library: string | null = LIBRARY) {
+    const args = [EXE, '--headless', '--data-dir', dataDir, ...(library ? ['--library', library] : [])];
     this.process = Bun.spawn(args, { stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' });
     void this.read();
   }
@@ -109,7 +109,7 @@ const dataFolder = () => {
   return folder;
 };
 
-const start = async (dataDir = dataFolder(), library = true) => {
+const start = async (dataDir = dataFolder(), library: string | null = LIBRARY) => {
   const app = new App(dataDir, library);
   apps.push(app);
   await app.wait(message => message.type === 'started', 'start');
@@ -404,7 +404,7 @@ test(
     writeFileSync(join(folder, 'settings.json'), JSON.stringify(older));
 
     const app = await start(folder);
-    await app.wait(message => message.type === 'status' && message.status.connectivity === 'refused', 'asks to log in');
+    await app.wait(message => message.type === 'status' && message.status.connectivity === 'loggedOut', 'asks to log in');
     expect(settingsOf(folder)).not.toContain('secret');
     expect(tokenRequests()).toHaveLength(0);
   },
@@ -524,7 +524,7 @@ test(
 
     app.messages.length = 0;
     await app.command('disconnect');
-    await app.wait(message => message.type === 'status' && message.status.connectivity === 'refused', 'asks to log in');
+    await app.wait(message => message.type === 'status' && message.status.connectivity === 'loggedOut', 'asks to log in');
     const state = await app.query('ready', []);
     expect(state.canOpenPlatform).toBe(false);
     expect(state.settings.platformUsername).toBe('');
@@ -628,7 +628,9 @@ test(
     app.messages.length = 0;
     await app.command('checkLibrary');
     await feedEnd(app);
-    const checked = (await app.query('ready', [])).library;
+    const { library: checked, libraryRun } = await app.query('ready', []);
+    expect(libraryRun).toEqual({ step: null, failedStep: null, failure: '' });
+    expect(checked.checkedAt).toBeGreaterThan(0);
     expect(checked.tracks).toBeGreaterThan(0);
     expect(checked.sent).toBe(false);
     expect((await app.query('warnings')).length).toBe(checked.leftOut);
@@ -637,8 +639,67 @@ test(
     app.messages.length = 0;
     await app.command('runFeeder');
     await feedEnd(app);
-    expect((await app.query('ready', [])).library).toEqual({ ...checked, sent: true });
+    expect(app.messages.filter(message => message.type === 'libraryRun').map(message => message.run.step)).toEqual(['reading', 'sending', null]);
+    const { library } = await app.query('ready', []);
+    expect(library).toEqual({ ...checked, sent: true, checkedAt: library.checkedAt });
     expect(received.some(request => request.path === '/api/v1/me/library')).toBe(true);
+  },
+  TIMEOUT_MS,
+);
+
+test(
+  'the last check is there at the next launch, and no longer sent once logged out',
+  async () => {
+    const folder = dataFolder();
+    const app = await start(folder);
+    await logIn(app);
+    await app.command('runFeeder');
+    await feedEnd(app);
+    const { library } = await app.query('ready', []);
+    expect(library.sent).toBe(true);
+    app.process.kill();
+    await app.process.exited;
+
+    const again = await start(folder);
+    expect((await again.query('ready', [])).library).toEqual(library);
+    expect((await again.query('warnings')).length).toBe(library.leftOut);
+    await again.command('disconnect');
+    expect((await again.query('ready', [])).library).toEqual({ ...library, sent: false });
+  },
+  TIMEOUT_MS,
+);
+
+test(
+  'a library of incomplete tracks only is never sent : it would erase the one online',
+  async () => {
+    const library = join(dataFolder(), 'Incomplete.xml');
+    mkdirSync(dirname(library), { recursive: true });
+    const track = '<key>1</key><dict><key>Track ID</key><integer>1</integer><key>Name</key><string>Alone</string></dict>';
+    writeFileSync(library, `<?xml version="1.0"?><plist><dict><key>Tracks</key>\n<dict>${track}</dict>\n<key>Playlists</key><array></array></dict></plist>`);
+
+    const app = await start(dataFolder(), library);
+    await logIn(app);
+    await app.command('runFeeder');
+    await feedEnd(app);
+    const { library: read, libraryRun } = await app.query('ready', []);
+    expect(read).toMatchObject({ tracks: 0, leftOut: 1, sent: false });
+    expect(libraryRun.failedStep).toBe('sending');
+    expect(libraryRun.failure).not.toBe('');
+    expect(received.some(request => request.path === '/api/v1/me/library')).toBe(false);
+  },
+  TIMEOUT_MS,
+);
+
+test(
+  'a library the music app does not share is explained, without its path',
+  async () => {
+    const app = await start(dataFolder(), join(dataFolder(), 'Nowhere.xml'));
+    await app.command('checkLibrary');
+    await feedEnd(app);
+    const { libraryRun } = await app.query('ready', []);
+    expect(libraryRun.failedStep).toBe('reading');
+    expect(libraryRun.failure).not.toBe('');
+    expect(libraryRun.failure).not.toContain('Nowhere.xml');
   },
   TIMEOUT_MS,
 );
@@ -646,7 +707,7 @@ test(
 test(
   'without --library, the feed fails rather than reading the real library',
   async () => {
-    const app = await start(dataFolder(), false);
+    const app = await start(dataFolder(), null);
     await logIn(app);
     await app.command('runFeeder');
 

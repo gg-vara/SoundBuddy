@@ -29,7 +29,9 @@ class FeederThread {
     struct Callbacks {
         workers::MessageSink onMessage;
         std::function<void(const LibraryCounts&)> onFilesGenerated;  // library export and warnings written
+        std::function<void()> onSending;                             // the upload starts
         std::function<void()> onSent;                                // the platform has the library
+        std::function<void(const std::string& why)> onFailed;        // translated, also told as a message
         std::function<void()> onFinished;
     };
 

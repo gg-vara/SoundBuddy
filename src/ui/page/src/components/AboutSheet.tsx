@@ -36,8 +36,7 @@ export function AboutSheet(props: { view: View }) {
   const close = () => props.view.send({ type: 'ui.closePanel' });
 
   return (
-    <Sheet open={open()} onClose={close}>
-      <h2>{t('About %1', app().name)}</h2>
+    <Sheet open={open()} title={t('About %1', app().name)} onClose={close}>
       <dl class="about">
         <dt>{t('Version')}</dt>
         <dd>{app().version}</dd>
@@ -75,7 +74,7 @@ export function AboutSheet(props: { view: View }) {
           <Icon icon={FolderOpen} />
           {t('Access upload data folder')}
         </button>
-        <button type="button" class="button primary" autofocus onClick={close}>
+        <button type="button" class="button" autofocus onClick={close}>
           {t('Close')}
         </button>
       </div>

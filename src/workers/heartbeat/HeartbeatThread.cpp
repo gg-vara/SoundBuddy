@@ -39,7 +39,7 @@ void HeartbeatThread::_run(const std::stop_token& stop) {
     logs::debug("Heartbeat", "Start");
 
     if (!_connectivityInfos.areOK) {
-        notify(std::string { i18n::tr("Waiting for appropriate credentials.") }, heartbeat::Connectivity::Refused);
+        notify(std::string { i18n::tr("Not logged in") }, heartbeat::Connectivity::LoggedOut);
         return;
     }
 
@@ -72,7 +72,7 @@ void HeartbeatThread::_run(const std::stop_token& stop) {
             } else {
                 notify(
                     i18n::format(
-                        i18n::tr("An error occured while connecting with %1 platform : %2"), { DEST_PLATFORM_PRODUCT_NAME, details }
+                        i18n::tr("An error occurred while connecting with %1 platform : %2"), { DEST_PLATFORM_PRODUCT_NAME, details }
                     ),
                     heartbeat::Connectivity::Refused
                 );

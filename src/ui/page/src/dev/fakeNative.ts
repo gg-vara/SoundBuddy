@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Stand-in for the application, to work on the page in a browser (bun run dev) : plays the workers' messages
+// Stand-in for the application, to work on the page in a browser (bun run dev) : plays the workers' messages.
+// The address chooses what happens : ?library=perfect, none, huge or fixed (fewer albums at each check), ?fail=reading or sending,
+// ?slow, ?loggedout, ?checked (by an earlier launch)
 import type { Native } from '../native';
-import type { LogMessage, NativeEvent, NativeState, Shout, Tab } from '../state';
+import type { LibraryStep, LogMessage, NativeEvent, NativeState, Shout, Tab, WarningsReport } from '../state';
 import { sampleReport } from './sampleLibrary';
 
 const tracks: Shout[] = [
@@ -28,7 +30,33 @@ const tracks: Shout[] = [
   },
 ];
 
+const huge = (): WarningsReport =>
+  Array.from({ length: 1200 }, (_, index) => ({
+    'Track ID': String(index),
+    'Track Number': '1',
+    Year: index > 1150 ? '' : '2001',
+    Name: `Song ${index}`,
+    'Album Artist': index > 1150 ? 'Someone' : '',
+    Album: `Album ${index}`,
+    Genre: 'Pop',
+    Artist: 'Someone',
+  }));
+
 export function fakeNative(): Native {
+  const wanted = new URLSearchParams(location.search);
+  const scenario = wanted.get('library');
+  const failing = wanted.get('fail') as LibraryStep | null;
+  const loggedIn = !wanted.has('loggedout');
+  const pace = wanted.has('slow') ? 1800 : 60;
+  let checks = 0;
+  const report = () => {
+    if (scenario === 'perfect') return [];
+    if (scenario === 'huge') return [...sampleReport, ...huge()];
+    if (scenario === 'fixed') return sampleReport.filter(track => Number(track['Track ID']) > checks * 400);
+    return sampleReport;
+  };
+  const read = (sent: boolean) => ({ tracks: scenario === 'none' ? 0 : 11_916, leftOut: report().length, sent, checkedAt: Date.now() });
+
   const send = (event: NativeEvent) => setTimeout(() => window.sb?.receive(event), 0);
   const log = (tab: Tab, text: string, kind: LogMessage['kind'] = 'standard', replaceLast = false) =>
     send({ type: 'log', tab, message: { text, kind, time: Date.now() }, replaceLast });
@@ -47,18 +75,18 @@ export function fakeNative(): Native {
       dataFolder: 'C:/Users/dev/AppData/Local/LVNWL/SoundBuddy',
     },
     translations: {},
-    status: { text: 'Waiting for appropriate credentials.', connectivity: 'refused' },
+    status: loggedIn ? { text: 'Logged as "dev"', connectivity: 'connected' } : { text: 'Not logged in', connectivity: 'loggedOut' },
     tabs: { shout: { running: false, log: [] }, feeder: { running: false, log: [] } },
     nowPlaying: null,
     settings: {
-      platformHostUrl: 'https://soundvitrine.test',
-      platformUsername: 'dev',
+      platformHostUrl: loggedIn ? 'https://soundvitrine.test' : '',
+      platformUsername: loggedIn ? 'dev' : '',
       autoRunShout: false,
       runAtStartup: false,
     },
-    canOpenPlatform: true,
-    hasWarnings: true,
-    library: null,
+    canOpenPlatform: loggedIn,
+    library: wanted.has('checked') ? { ...read(false), checkedAt: Date.now() - 9 * 86_400_000 } : null,
+    libraryRun: { step: null, failedStep: null, failure: '' },
     searchingUpdates: false,
     updateResult: null,
     login: { waiting: false, url: '', error: '' },
@@ -69,7 +97,7 @@ export function fakeNative(): Native {
 
   return {
     ready: async () => state,
-    warnings: async () => sampleReport,
+    warnings: async () => report(),
     command(name, argument) {
       console.info('command', name, argument);
       switch (name) {
@@ -90,14 +118,29 @@ export function fakeNative(): Native {
           setTimeout(() => send({ type: 'run', tab: 'shout', running: false, newLog: false }), 300);
           break;
         case 'checkLibrary':
-        case 'runFeeder':
+        case 'runFeeder': {
+          const end = (failedStep: LibraryStep | null) => {
+            const failure = failedStep === 'sending' ? 'The connection was lost.' : "iTunes isn't sharing its library yet.";
+            send({ type: 'libraryRun', run: { step: null, failedStep, failure: failedStep ? failure : '' } });
+            send({ type: 'run', tab: 'feeder', running: false, newLog: false });
+          };
           send({ type: 'run', tab: 'feeder', running: true, newLog: true });
+          send({ type: 'libraryRun', run: { step: 'reading', failedStep: null, failure: '' } });
           log('feeder', 'Collecting tracks infos...');
           setTimeout(() => {
-            send({ type: 'library', library: { tracks: 11_916, leftOut: sampleReport.length, sent: name === 'runFeeder' } });
-            send({ type: 'run', tab: 'feeder', running: false, newLog: false });
-          }, 700);
+            if (failing === 'reading') return end('reading');
+            checks++;
+            send({ type: 'library', library: read(false) });
+            if (name === 'checkLibrary') return end(null);
+            send({ type: 'libraryRun', run: { step: 'sending', failedStep: null, failure: '' } });
+            setTimeout(() => {
+              if (failing === 'sending') return end('sending');
+              send({ type: 'library', library: read(true) });
+              end(null);
+            }, 1500);
+          }, pace);
           break;
+        }
         case 'setAutoRunShout':
           state.settings = { ...state.settings, autoRunShout: argument === true };
           send({ type: 'settings', settings: state.settings, canOpenPlatform: true });
@@ -125,7 +168,7 @@ export function fakeNative(): Native {
         case 'disconnect':
           state.settings = { ...state.settings, platformUsername: '' };
           send({ type: 'settings', settings: state.settings, canOpenPlatform: false });
-          send({ type: 'status', status: { text: 'Waiting for appropriate credentials.', connectivity: 'refused' } });
+          send({ type: 'status', status: { text: 'Not logged in', connectivity: 'loggedOut' } });
           break;
         case 'checkUpdates':
           send({ type: 'update', searching: true, result: null });

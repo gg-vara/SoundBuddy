@@ -7,10 +7,10 @@ import { animate } from './animations';
 import { AboutSheet } from './components/AboutSheet';
 import { Header } from './components/Header';
 import { Library } from './components/Library';
+import { LoginSheet } from './components/LoginSheet';
 import { LogSheet } from './components/LogSheet';
 import { NowPlaying } from './components/NowPlaying';
 import { PreferencesSheet } from './components/PreferencesSheet';
-import { WarningsSheet } from './components/WarningsSheet';
 import type { View } from './view';
 
 export function App(props: { view: View }) {
@@ -28,7 +28,9 @@ export function App(props: { view: View }) {
 
 function Loaded(props: { view: View }) {
   let root!: HTMLDivElement;
-  onSettled(() => animate(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }));
+  onSettled(() => {
+    animate(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  });
 
   return (
     <div class="app" ref={root}>
@@ -38,7 +40,7 @@ function Loaded(props: { view: View }) {
       </main>
       <NowPlaying view={props.view} />
       <PreferencesSheet view={props.view} />
-      <WarningsSheet view={props.view} />
+      <LoginSheet view={props.view} />
       <LogSheet view={props.view} />
       <AboutSheet view={props.view} />
     </div>

@@ -14,6 +14,7 @@ function(soundbuddy_add_core target scope)
     set(src ${SOUNDBUDDY_CORE_DIR})
 
     target_sources(${target} PRIVATE
+        ${src}/app/LastCheck.cpp
         ${src}/app/PageMessages.cpp
         ${src}/helpers/Files.cpp
         ${src}/helpers/Hash.cpp

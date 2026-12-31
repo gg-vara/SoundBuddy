@@ -7,22 +7,45 @@ import type { WarningsReport } from './state';
 type Track = WarningsReport[number];
 
 export interface Album {
+  key: string; // title and album artist : "Greatest Hits" is many albums
   title: string; // empty for the tracks without an album
+  artist: string; // of the album, empty when none of its tracks tells it
   missing: string[]; // columns blank in at least one track
   tracks: Track[];
 }
 
-const missingColumns = (track: Track) => Object.keys(track).filter(column => !track[column]);
+// an album on the shelf, or on its way out of it
+export interface Shelved {
+  album: Album;
+  leaving: boolean;
+}
+
+// told to help finding the track, but never missed (see ItunesLibraryParser, src/config/TracksScan.hpp)
+const optionalColumns = ['Artist'];
+
+const missingColumns = (track: Track) => Object.keys(track).filter(column => !track[column] && !optionalColumns.includes(column));
 
 // albums with the most tracks first
 export function toAlbums(report: WarningsReport): Album[] {
+  // the artists of each title : tracks without one belong with the others of their album, when there is no doubt
+  const artists = new Map<string, Set<string>>();
+  for (const track of report) {
+    const known = artists.get(track.Album ?? '') ?? new Set();
+    if (track['Album Artist']) known.add(track['Album Artist']);
+    artists.set(track.Album ?? '', known);
+  }
+
   const albums = new Map<string, Album>();
   for (const track of report) {
     const title = track.Album ?? '';
-    const album = albums.get(title) ?? { title, missing: [], tracks: [] };
+    const known = artists.get(title) ?? new Set();
+    // no title, no album : those tracks stand together
+    const artist = title === '' ? '' : track['Album Artist'] || (known.size === 1 ? ([...known][0] ?? '') : '');
+    const key = `${title}\n${artist}`;
+    const album = albums.get(key) ?? { key, title, artist, missing: [], tracks: [] };
     album.tracks.push(track);
     for (const column of missingColumns(track)) if (!album.missing.includes(column)) album.missing.push(column);
-    albums.set(title, album);
+    albums.set(key, album);
   }
   return [...albums.values()].sort((a, b) => b.tracks.length - a.tracks.length);
 }
@@ -34,7 +57,47 @@ export function countMissing(report: WarningsReport): [string, number][] {
   return [...counts].sort(([, a], [, b]) => b - a);
 }
 
-// thicker with more tracks, within what a title needs and what a shelf can take
+// thicker with more tracks, within what a title and a click need, and what a shelf can take
 export function spineWidth(tracks: number): number {
-  return Math.min(60, Math.round(16 + 3.4 * Math.sqrt(tracks)));
+  return Math.max(24, Math.min(60, Math.round(16 + 3.4 * Math.sqrt(tracks))));
+}
+
+// the albums of "next", with those of "previous" it no longer has still at their place, leaving
+export function withLeaving(previous: readonly Album[], next: readonly Album[]): Shelved[] {
+  const staying = new Set(next.map(album => album.key));
+  const shelved = next.map(album => ({ album, leaving: false }));
+
+  let after = -1; // where the last album staying stands
+  for (const album of previous) {
+    if (staying.has(album.key)) {
+      after = shelved.findIndex(({ album: other }) => other.key === album.key);
+    } else {
+      shelved.splice(++after, 0, { album, leaving: true });
+    }
+  }
+  return shelved;
+}
+
+// the album a pressed key goes to, among those shown, or nothing for another key
+export function albumAt(albums: readonly Album[], current: Album, key: string): Album | undefined {
+  const at = albums.findIndex(album => album.key === current.key);
+  const last = albums.length - 1;
+  const targets: Record<string, number> = {
+    ArrowLeft: at - 1,
+    ArrowRight: at + 1,
+    PageUp: Math.max(0, at - 10),
+    PageDown: Math.min(last, at + 10),
+    Home: 0,
+    End: last,
+  };
+  return albums[targets[key] ?? -1];
+}
+
+// the next album whose title starts with what is being typed, going round
+export function albumNamed(albums: readonly Album[], current: Album, typed: string): Album | undefined {
+  const at = albums.findIndex(album => album.key === current.key);
+  // another letter of the same word may keep the album found, a new word goes on
+  const from = typed.length > 1 ? at : at + 1;
+  const wanted = typed.toLocaleLowerCase();
+  return [...albums.slice(from), ...albums.slice(0, from)].find(album => album.title.toLocaleLowerCase().startsWith(wanted));
 }

@@ -209,9 +209,6 @@ void NativeShell::_runMenuCommand(MenuCommand command) {
         case MenuCommand::MyPlatform:
             onApplication([](Controller& controller) { controller.openPlatform(); });
             break;
-        case MenuCommand::Warnings:
-            _openPanel(Panel::Warnings);
-            break;
         case MenuCommand::DataFolder:
             onApplication([](Controller&) { Controller::openDataFolder(); });
             break;

@@ -4,7 +4,7 @@
 // What the music app plays, always at the bottom of the window : a new title springs in, the position goes on while playing
 import { CircleStop, Music, Radio } from 'lucide';
 import { createEffect, createMemo, createSignal } from 'solid-js';
-import { animate, bouncy } from '../animations';
+import { animate, settle } from '../animations';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { isTrack, trackProgress } from '../state';
@@ -48,6 +48,12 @@ export function NowPlaying(props: { view: View }) {
     },
   );
 
+  // goes on smoothly, but starts again at once for another track
+  const progress = createMemo<{ position: number; back: boolean }>(previous => {
+    const position = trackProgress(shout(), elapsed());
+    return { position, back: position < (previous?.position ?? 0) };
+  });
+
   // only the arrival of a new title animates : the content is never left hidden
   let meta!: HTMLDivElement;
   createEffect(
@@ -59,7 +65,7 @@ export function NowPlaying(props: { view: View }) {
           { opacity: 0, transform: 'translateY(10px)' },
           { opacity: 1, transform: 'none' },
         ],
-        bouncy,
+        { duration: 320, easing: settle },
       );
     },
     { defer: true },
@@ -68,7 +74,7 @@ export function NowPlaying(props: { view: View }) {
   return (
     <footer class="now" title={isTrack(shout()) ? `${title()} — ${t(playing() ? 'playing' : 'paused')}` : ''}>
       <div class="progress">
-        <div style={{ width: `${(trackProgress(shout(), elapsed()) * 100).toFixed(2)}%` }} />
+        <div class={{ back: progress().back }} style={{ transform: `scaleX(${progress().position.toFixed(4)})` }} />
       </div>
       <Icon icon={Music} />
       <div class="meta" ref={meta}>

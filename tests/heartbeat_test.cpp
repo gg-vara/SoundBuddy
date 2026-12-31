@@ -58,7 +58,7 @@ int main() {
         const HeartbeatThread heartbeat { {}, statuses.sink() };
         CHECK(statuses.waitFor(1, 2s), "status without credentials");
         const auto received = statuses.get();
-        CHECK(received.size() == 1 && received[0].connectivity == heartbeat::Connectivity::Refused, "refused for lack of credentials");
+        CHECK(received.size() == 1 && received[0].connectivity == heartbeat::Connectivity::LoggedOut, "logged out for lack of credentials");
     }
 
     // platform unreachable : checking, refused, then waits for the next heartbeat (30 s), destruction must not

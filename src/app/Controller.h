@@ -91,8 +91,6 @@ class Controller {
     // name and version, and the build type when it is not a production one : "SoundBuddy 1.0.0 (Debug)"
     static std::string versionLabel();
 
-    static bool hasWarnings();
-
  private:
     using Tab = page::Tab;
 
@@ -108,7 +106,8 @@ class Controller {
     TabState _feederTab;
     heartbeat::Status _status { .text = {}, .connectivity = heartbeat::Connectivity::Checking };
     std::string _nowPlaying;  // last shout, as JSON
-    std::optional<page::Library> _library;
+    std::optional<page::Library> _library;  // as last checked, maybe by a previous launch
+    page::LibraryRun _libraryRun;
     TrayState::Dot _trayDot = TrayState::Dot::None;
     bool _searchingUpdates = false;
     std::optional<page::UpdateResult> _updateResult;
@@ -160,8 +159,9 @@ class Controller {
     void _runFinished(Tab tab, int run);
     void _sendSettings();
     void _sendLogin();
-    void _sendLibrary();
-    void _sendWarnings();
+    void _libraryChanged();  // told to the page, and kept for the next launch
+    void _setLibrarySent(bool sent);
+    void _setLibraryRun(page::LibraryRun run);
     void _sendUpdate();
 
     // JSON of the whole state, for a page just loaded, with the translations of "translationKeys"

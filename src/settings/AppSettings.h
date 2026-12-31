@@ -63,6 +63,9 @@ class AppSettings {
 
     static std::filesystem::path getFeedWarningFilePath() { return platform::dataDirectory() / feedWarningFileName; }
 
+    // what the last check of the library found
+    static std::filesystem::path getLastCheckFilePath() { return platform::dataDirectory() / lastCheckFileName; }
+
     // format of the files uploaded to the platform
     enum class FeedFormat {
         Json,
@@ -90,6 +93,7 @@ class AppSettings {
     static std::optional<settings::Settings> _readLegacySettings();
 
     static inline const char* feedWarningFileName = "warnings.json";
+    static inline const char* lastCheckFileName = "library.json";
 
     static inline const char* feedOutputBaseFileName = "output";
     static inline const char* zippedFeedOutputExtension = ".zmlib";

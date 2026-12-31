@@ -9,7 +9,9 @@ import { type FakeNative, fakeNative, nativeState } from './fixtures';
 
 // the page, loaded with "state"
 async function loadedPage(state: NativeState = nativeState(), native: FakeNative = fakeNative()) {
-  const page = createActor(pageMachine.provide({ delays: { answerTimeout: 50 } }), { input: { native, texts: ['Stop'] } });
+  const page = createActor(pageMachine.provide({ delays: { answerTimeout: 50, progressAfter: 20, progressAtLeast: 60 } }), {
+    input: { native, texts: ['Stop'] },
+  });
   page.start();
   native.answerReady(state);
   await waitFor(page, snapshot => snapshot.matches('ready'));
@@ -125,14 +127,13 @@ describe('menu and panels', () => {
     expect(native.commands).toEqual([['connect', 'https://new.test']]);
   });
 
-  test('warnings are read, then shown', async () => {
-    const report = [{ Name: 'Song', Artist: '' }];
-    const { page } = await loadedPage(nativeState(), fakeNative(report));
-    page.send({ type: 'ui.openMenu' });
-    page.send({ type: 'ui.openPanel', panel: 'warnings' });
-    expect(regionState(page.getSnapshot(), 'menu')).toBe('closed');
-    await waitFor(page, snapshot => snapshot.matches({ ready: { panel: { warnings: 'shown' } } }));
-    expect(page.getSnapshot().context.report).toEqual(report);
+  test('the login sheet closes by itself once logged in', async () => {
+    const { page, receive } = await loadedPage(nativeState({ canOpenPlatform: false }));
+    page.send({ type: 'ui.openPanel', panel: 'login' });
+    page.send({ type: 'ui.command', name: 'connect', argument: 'https://new.test' });
+    expect(regionState(page.getSnapshot(), 'panel')).toBe('login');
+    receive({ type: 'settings', settings: nativeState().settings, canOpenPlatform: true });
+    expect(regionState(page.getSnapshot(), 'panel')).toBe('closed');
   });
 
   test('the About panel opens, stays open during a check for updates, and tells its result', async () => {
@@ -176,18 +177,36 @@ describe('library', () => {
     expect(native.commands).toEqual([['checkLibrary', null]]);
   });
 
+  test('a run done at once is never told', async () => {
+    const { page, receive } = await loadedPage();
+    page.send({ type: 'ui.check' });
+    expect(regionState(page.getSnapshot(), 'progress')).toBe('waiting');
+    receive({ type: 'run', tab: 'feeder', running: true, newLog: true });
+    receive({ type: 'run', tab: 'feeder', running: false, newLog: false });
+    expect(regionState(page.getSnapshot(), 'progress')).toBe('hidden');
+  });
+
+  test('a run told stays long enough to be read', async () => {
+    const { page, receive } = await loadedPage();
+    receive({ type: 'run', tab: 'feeder', running: true, newLog: true });
+    await waitFor(page, snapshot => snapshot.matches({ ready: { progress: 'shown' } }));
+    receive({ type: 'run', tab: 'feeder', running: false, newLog: false });
+    expect(regionState(page.getSnapshot(), 'progress')).toBe('shown');
+    await waitFor(page, snapshot => snapshot.matches({ ready: { progress: 'hidden' } }));
+  });
+
   test('each reading of the library brings its warnings', async () => {
     let report = [{ Name: 'First', Album: '' }];
     const native = { ...fakeNative(), warnings: () => Promise.resolve(report) };
     const { page, receive } = await loadedPage(nativeState(), native);
     expect(page.getSnapshot().context.report).toEqual([]);
 
-    receive({ type: 'library', library: { tracks: 1, leftOut: 1, sent: false } });
+    receive({ type: 'library', library: { tracks: 1, leftOut: 1, sent: false, checkedAt: 1 } });
     await waitFor(page, snapshot => snapshot.context.report.length > 0);
     expect(page.getSnapshot().context.report).toEqual(report);
 
     report = [{ Name: 'Second', Album: '' }];
-    receive({ type: 'library', library: { tracks: 1, leftOut: 1, sent: false } });
+    receive({ type: 'library', library: { tracks: 1, leftOut: 1, sent: false, checkedAt: 2 } });
     await waitFor(page, snapshot => snapshot.context.report[0]?.Name === 'Second');
     expect(page.getSnapshot().context.data?.library?.tracks).toBe(1);
   });

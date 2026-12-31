@@ -31,8 +31,20 @@ export const bouncy = spring({ stiffness: 220, damping: 14 });
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// an animation leaving no style behind once finished (no fill)
-export function animate(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): void {
-  if (reducedMotion.matches) return;
-  element.animate(keyframes, { ...options, fill: 'none' });
+// quick to leave, slow to land : for what arrives
+export const settle = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+// an animation leaving no style behind once finished. With reduced motion, what fades still does, but nothing moves
+export function animate(element: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
+  if (!reducedMotion.matches) return element.animate(keyframes, { ...options, fill: 'backwards' });
+
+  const still = keyframes.map(({ opacity }) => (opacity === undefined ? {} : { opacity }));
+  return element.animate(still, { duration: 150, fill: 'backwards' });
+}
+
+// "element" going from a size to the one it has now, after its content changed
+export function resize(element: HTMLElement, dimension: 'width' | 'height', from: number): void {
+  const to = dimension === 'width' ? element.offsetWidth : element.offsetHeight;
+  if (reducedMotion.matches || from === 0 || Math.abs(to - from) < 1) return;
+  element.animate([{ [dimension]: `${from}px` }, { [dimension]: `${to}px` }], { duration: 240, easing: settle });
 }

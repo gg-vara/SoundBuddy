@@ -19,7 +19,11 @@ export function createView(page: Actor<typeof pageMachine>): View {
   const [snapshot, setSnapshot] = createSignal(page.getSnapshot());
   page.subscribe(next => {
     // together, so that texts are never shown untranslated
-    if (next.context.data) setTranslations(next.context.data.translations);
+    const { data } = next.context;
+    if (data) {
+      setTranslations(data.translations);
+      document.documentElement.lang = data.app.language; // for screen readers to read it as it is
+    }
     setSnapshot(next);
   });
 

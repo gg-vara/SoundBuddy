@@ -56,6 +56,7 @@ void FeederThread::_run(const std::stop_token& stop) {
         _feed(stop);
     } catch (const std::exception& e) {
         _say(e.what(), workers::MessageKind::Issue);
+        if (_callbacks.onFailed) _callbacks.onFailed(e.what());
     }
 
     _running = false;
@@ -66,16 +67,23 @@ void FeederThread::_feed(const std::stop_token& stop) {
     const auto tr = [](std::string_view text) { return std::string { i18n::tr(text) }; };
     const auto musicApp = platform::musicAppName();
 
-    _say(i18n::format(i18n::tr("WARNING ! Make sure you activated the XML file sharing in %1 > Preferences > Advanced."), { musicApp }));
-
-    //
     _say(tr("Getting XML file location..."));
 
     // UTF-8 paths, as the library parser takes them
-    const auto musicAppLibPath = platform::toUtf8(platform::musicLibraryFile());
+    const auto musicAppLibrary = platform::musicLibraryFile();
+    const auto musicAppLibPath = platform::toUtf8(musicAppLibrary);
     const auto outputPath = platform::toUtf8(AppSettings::getFeedOutputFilePath(AppSettings::FeedFormat::Json));
     const auto warningPath = platform::toUtf8(AppSettings::getFeedWarningFilePath());
     logs::info("Feeder", "Reading library {}", musicAppLibPath);
+
+    // the music app only writes it when asked to : told with what to do, which the parser cannot know
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(musicAppLibrary, error)) {
+        throw std::runtime_error(i18n::format(
+            i18n::tr("%1 isn't sharing its library yet. In Preferences > Advanced, tick the sharing of the library XML file, then check again."),
+            { musicApp }
+        ));
+    }
 
     //
     _say(tr("Collecting tracks infos..."));
@@ -105,14 +113,12 @@ void FeederThread::_feed(const std::stop_token& stop) {
         json.writeWarnings(warningPath.c_str());
     } else {
         // else remove warning file
-        std::error_code error;
         std::filesystem::remove(AppSettings::getFeedWarningFilePath(), error);
     }
 
     //
     if (json.tracksCount() == 0 && json.warningsCount() == 0) {
-        _say(i18n::format(i18n::tr("No music found in your %1 library. Please feed it some."), { musicApp }), workers::MessageKind::Issue);
-        return;
+        throw std::runtime_error(i18n::format(i18n::tr("No music found in your %1 library. Please feed it some."), { musicApp }));
     }
 
     json.writeTracks(outputPath.c_str());
@@ -122,6 +128,11 @@ void FeederThread::_feed(const std::stop_token& stop) {
 
     if (_callbacks.onFilesGenerated) _callbacks.onFilesGenerated({ .tracks = json.tracksCount(), .leftOut = json.warningsCount() });
     if (_goal == Goal::Check || stop.stop_requested()) return;
+
+    if (_callbacks.onSending) _callbacks.onSending();
+
+    // what is sent replaces the library online : an empty one would erase it
+    if (json.tracksCount() == 0) throw std::runtime_error(tr("Nothing can be sent until some tracks are complete."));
 
     _say(tr("Now we try to compress it..."));
 
@@ -154,18 +165,17 @@ void FeederThread::_feed(const std::stop_token& stop) {
     if (stop.stop_requested()) return;
 
     if (!response.ok()) {
-        _say(
+        throw std::runtime_error(
             i18n::format(
-                i18n::tr("An error occured while sending tracks infos to %1 platform : %2"),
+                i18n::tr("An error occurred while sending tracks infos to %1 platform : %2"),
                 { DEST_PLATFORM_PRODUCT_NAME, UploadHelper::describeFailure(response) }
-            ),
-            workers::MessageKind::Issue
+            )
         );
-    } else {
-        logs::info("Feeder", "Uploaded, HTTP {}", response.status);
-        const auto answer = json::parse(response.body);
-        const auto changed = json::boolean(yyjson_obj_get(json::root(answer), "changed"), /*fallback=*/true);
-        _say(tr(changed ? "Your library is online, bon appétit !" : "Your library online is already up to date."));
-        if (_callbacks.onSent) _callbacks.onSent();
     }
+
+    logs::info("Feeder", "Uploaded, HTTP {}", response.status);
+    const auto answer = json::parse(response.body);
+    const auto changed = json::boolean(yyjson_obj_get(json::root(answer), "changed"), /*fallback=*/true);
+    _say(tr(changed ? "Your library is online, bon appétit !" : "Your library online is already up to date."));
+    if (_callbacks.onSent) _callbacks.onSent();
 }

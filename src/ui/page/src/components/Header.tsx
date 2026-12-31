@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { Ellipsis, ExternalLink, FolderOpen, Info, Power, ScrollText, Settings, TriangleAlert } from 'lucide';
+import { Ellipsis, ExternalLink, FolderOpen, Info, Power, ScrollText, Settings } from 'lucide';
 import { createEffect, createMemo, Show } from 'solid-js';
-import { animate, bouncy } from '../animations';
+import { animate } from '../animations';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { loaded, type View } from '../view';
@@ -13,16 +13,23 @@ export function Header(props: { view: View }) {
   const data = () => loaded(props.view);
   const status = () => data().status;
 
-  // the pill bounces on each change of connectivity
-  let pill!: HTMLDivElement;
-  const statusKey = createMemo(() => `${status().connectivity} ${status().text}`);
-  createEffect(statusKey, () => animate(pill, [{ transform: 'scale(.92)' }, { transform: 'none' }], bouncy), { defer: true });
+  let words!: HTMLSpanElement;
+  const text = createMemo(() => status().text);
+  createEffect(
+    text,
+    () => {
+      animate(words, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+    },
+    { defer: true },
+  );
 
   return (
     <header>
-      <div class="pill" data-state={status().connectivity} title={status().text} ref={pill}>
+      <div class="pill" data-state={status().connectivity} title={status().text}>
         <span class="dot" />
-        <span class="pill-text">{status().text}</span>
+        <span class="pill-text" ref={words}>
+          {status().text}
+        </span>
       </div>
       <div class="spacer" />
       <Show when={data().app.debug}>
@@ -61,6 +68,17 @@ function Menu(props: { view: View }) {
     if (!isOpen && menu.matches(':popover-open')) menu.hidePopover();
   });
 
+  // arrows go round the items
+  const onKeyDown = (event: KeyboardEvent) => {
+    const items = [...menu.querySelectorAll('button')];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const targets: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: -1 };
+    const target = targets[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    items.at(target % items.length)?.focus();
+  };
+
   const version = () => {
     const { app, searchingUpdates } = data();
     const searching = searchingUpdates ? ` — ${t('Searching for updates...')}` : '';
@@ -78,17 +96,12 @@ function Menu(props: { view: View }) {
         role="menu"
         popover="auto"
         ref={menu}
-        onToggle={event => props.view.send(event.newState === 'open' ? { type: 'ui.openMenu' } : { type: 'ui.closeMenu' })}
+        onToggle={event => {
+          props.view.send(event.newState === 'open' ? { type: 'ui.openMenu' } : { type: 'ui.closeMenu' });
+          if (event.newState === 'open') menu.querySelector('button')?.focus();
+        }}
+        onKeyDown={onKeyDown}
       >
-        <button
-          type="button"
-          role="menuitem"
-          disabled={!data().hasWarnings}
-          onClick={() => props.view.send({ type: 'ui.openPanel', panel: 'warnings' })}
-        >
-          <Icon icon={TriangleAlert} />
-          {t('Read latest upload warnings report')}
-        </button>
         <button type="button" role="menuitem" onClick={() => props.view.send({ type: 'ui.openPanel', panel: 'log' })}>
           <Icon icon={ScrollText} />
           {t('Show the log')}

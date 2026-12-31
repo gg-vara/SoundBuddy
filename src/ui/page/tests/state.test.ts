@@ -55,7 +55,15 @@ describe('applyEvent', () => {
   });
 
   test('a panel requested by the application waits to be opened', () => {
-    expect(applyEvent(data, { type: 'panel', panel: 'warnings' }).requestedPanel).toBe('warnings');
+    expect(applyEvent(data, { type: 'panel', panel: 'about' }).requestedPanel).toBe('about');
+  });
+
+  test('an answer stands while the login is checked again', () => {
+    const answered = applyEvent(data, { type: 'status', status: { text: 'Logged as "user"', connectivity: 'connected' } });
+    const checking = { type: 'status', status: { text: 'Asking...', connectivity: 'checking' } } as const;
+    expect(applyEvent(answered, checking).status).toEqual(answered.status);
+    // but not the lack of one
+    expect(applyEvent(data, checking).status.connectivity).toBe('checking');
   });
 
   test('does not change the data it is given', () => {

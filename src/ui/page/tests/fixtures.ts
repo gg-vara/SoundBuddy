@@ -20,7 +20,7 @@ export function nativeState(changes: Partial<NativeState> = {}): NativeState {
       dataFolder: 'folder',
     },
     translations: {},
-    status: { text: 'Waiting for appropriate credentials.', connectivity: 'refused' },
+    status: { text: 'Not logged in', connectivity: 'loggedOut' },
     tabs: { shout: { running: false, log: [] }, feeder: { running: false, log: [] } },
     nowPlaying: null,
     settings: {
@@ -30,8 +30,8 @@ export function nativeState(changes: Partial<NativeState> = {}): NativeState {
       runAtStartup: false,
     },
     canOpenPlatform: true,
-    hasWarnings: false,
     library: null,
+    libraryRun: { step: null, failedStep: null, failure: '' },
     searchingUpdates: false,
     updateResult: null,
     login: { waiting: false, url: '', error: '' },

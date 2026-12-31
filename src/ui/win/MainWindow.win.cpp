@@ -40,11 +40,11 @@ constexpr UINT trayIconMessage = WM_APP + 2;
 constexpr int defaultWidth = 760;
 constexpr int defaultHeight = 680;
 constexpr int minimumWidth = 480;
-constexpr int minimumHeight = 400;
+constexpr int minimumHeight = 520;
 
 // background of the page (--bg in src/ui/page/style.css), shown until it is painted
-constexpr COLORREF lightBackground = RGB(0xf4, 0xf2, 0xee);
-constexpr COLORREF darkBackground = RGB(0x16, 0x15, 0x14);
+constexpr COLORREF lightBackground = RGB(0xff, 0xff, 0xff);
+constexpr COLORREF darkBackground = RGB(0x17, 0x0d, 0x12);
 
 const wchar_t* const windowClass = L"SoundBuddyWindow";
 
@@ -515,7 +515,6 @@ void MainWindow::_showTrayMenu() {
     add(MenuCommand::Preferences, i18n::tr("Preferences"));
     add(MenuCommand::MyPlatform, i18n::format(i18n::tr("My %1"), { DEST_PLATFORM_PRODUCT_NAME }), _canOpenPlatform());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    add(MenuCommand::Warnings, i18n::tr("Read latest upload warnings report"), Controller::hasWarnings());
     add(MenuCommand::DataFolder, i18n::tr("Access upload data folder"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     add(MenuCommand::Quit, i18n::tr("Quit"));

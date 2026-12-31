@@ -55,6 +55,8 @@ const words = [
   'Goodnight Now',
 ];
 
+const singers = ['The Lodgers', 'Mina Roe', 'Tall Order', 'Clement Ash'];
+
 export const sampleReport: WarningsReport = albums.flatMap(([album, tracks, blanks, year, genre], shelf) =>
   Array.from({ length: tracks }, (_, index) => {
     const track: Record<string, string> = {
@@ -67,6 +69,7 @@ export const sampleReport: WarningsReport = albums.flatMap(([album, tracks, blan
       'Album Artist': 'The Lodgers',
       Album: album,
       Genre: genre,
+      Artist: singers[(shelf + index) % singers.length] ?? '',
     };
     for (const blank of blanks) track[columns[blank as Blank]] = '';
     return track;

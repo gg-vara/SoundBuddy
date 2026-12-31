@@ -80,7 +80,7 @@ void ShoutUploader::_uploadQueuedShouts(const std::stop_token& stop) {
             workers::report(
                 _onMessage, "ShoutUploader",
                 { .text = i18n::format(
-                      i18n::tr("An error occured while shouting tracks infos to %1 platform : %2"),
+                      i18n::tr("An error occurred while shouting tracks infos to %1 platform : %2"),
                       { DEST_PLATFORM_PRODUCT_NAME, UploadHelper::describeFailure(response) }
                   ),
                   .kind = workers::MessageKind::Issue }

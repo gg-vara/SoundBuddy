@@ -20,7 +20,7 @@
 namespace ui {
 
 // panels of the page, over the tabs
-enum class Panel { Preferences, Warnings, About };
+enum class Panel { Preferences, About };
 
 }  // namespace ui
 
@@ -119,6 +119,16 @@ struct Library {
     std::size_t tracks = 0;   // ready for the platform
     std::size_t leftOut = 0;  // missing metadata : the "warnings" query tells which
     bool sent = false;        // the platform has it
+    std::int64_t checkedAt = 0;  // milliseconds since the epoch
+};
+
+// what the feeder is doing with the library, or how it failed
+struct LibraryRun {
+    enum class Step { Reading, Sending };
+
+    std::optional<Step> step;        // in progress
+    std::optional<Step> failedStep;  // of the last run
+    std::string failure;             // translated, when failed
 };
 
 struct LogEntry {
@@ -141,8 +151,8 @@ struct State {
     std::string nowPlaying;  // the last shout, as JSON : empty if none
     settings::Settings settings;
     bool canOpenPlatform = false;
-    bool hasWarnings = false;
     std::optional<Library> library;  // once read
+    LibraryRun libraryRun;
     bool searchingUpdates = false;
     std::optional<UpdateResult> updateResult;
     Login login;
@@ -162,8 +172,8 @@ std::string runEvent(Tab tab, bool running);
 // "shout" is JSON, empty if none
 std::string nowPlayingEvent(std::string_view shout);
 std::string settingsEvent(const settings::Settings& settings, bool canOpenPlatform);
-std::string warningsEvent(bool hasWarnings);
 std::string libraryEvent(const Library& library);
+std::string libraryRunEvent(const LibraryRun& run);
 std::string updateEvent(bool searching, const std::optional<UpdateResult>& result);
 std::string panelEvent(Panel panel);
 std::string loginEvent(const Login& login);

@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <filesystem>
 #include <format>
 #include <fstream>
 #include <ios>
@@ -19,7 +18,6 @@
 #include <stop_token>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 #include "src/helpers/CrashReport.h"
@@ -30,7 +28,9 @@
 #include "src/logs/Logs.h"
 #include "src/net/BrowserLogin.h"
 #include "src/net/HttpClient.h"
+#include "src/settings/AppSettings.h"
 #include "src/settings/Settings.h"
+#include "src/app/LastCheck.h"
 #include "src/app/PageMessages.h"
 #include "src/app/Post.h"
 #include "src/workers/base/Message.h"
@@ -86,7 +86,8 @@ PageCall parseCall(std::string_view request) {
 }  // namespace
 
 Controller::Controller(Shell& shell) :
-    _shell(shell) {
+    _shell(shell),
+    _library(last_check::load(AppSettings::getLastCheckFilePath(), AppSettings::getFeedWarningFilePath())) {
     _startSession();
     _runHeartbeat();
     checkForUpdates();
@@ -213,8 +214,8 @@ std::string Controller::_state(yyjson_val* translationKeys) {
         .nowPlaying = _nowPlaying,
         .settings = _shownSettings(),
         .canOpenPlatform = _canOpenPlatform(),
-        .hasWarnings = hasWarnings(),
         .library = _library,
+        .libraryRun = _libraryRun,
         .searchingUpdates = _searchingUpdates,
         .updateResult = _updateResult,
         .login = _login,
@@ -303,11 +304,6 @@ bool Controller::_canOpenPlatform() const {
     return !_appSettings.getConnectivityInfos().getPlaformHomeUrl().empty();
 }
 
-bool Controller::hasWarnings() {
-    std::error_code error;
-    return std::filesystem::exists(AppSettings::getFeedWarningFilePath(), error);
-}
-
 //
 // Workers
 //
@@ -327,10 +323,21 @@ void Controller::_runHeartbeat() {
             _shell.sendToPage(page::statusEvent(status));
 
             // while checking, the last answer stands : the heartbeat would otherwise make the dot blink
-            if (status.connectivity != heartbeat::Connectivity::Checking) {
-                _trayDot = status.connectivity == heartbeat::Connectivity::Connected ? TrayState::Dot::Ok : TrayState::Dot::Issue;
-                _sendTrayState();
+            if (status.connectivity == heartbeat::Connectivity::Checking) return;
+
+            switch (status.connectivity) {
+                case heartbeat::Connectivity::Connected:
+                    _trayDot = TrayState::Dot::Ok;
+                    break;
+                // nothing is wrong
+                case heartbeat::Connectivity::LoggedOut:
+                    _trayDot = TrayState::Dot::None;
+                    break;
+                default:
+                    _trayDot = TrayState::Dot::Issue;
+                    break;
             }
+            _sendTrayState();
         });
     });
 }
@@ -375,6 +382,9 @@ void Controller::_runFeeder(FeederThread::Goal goal) {
     _feederGoal = goal;
     const auto run = _runStarted(Tab::Feeder);
 
+    using Step = page::LibraryRun::Step;
+    _setLibraryRun({ .step = Step::Reading, .failedStep = {}, .failure = {} });
+
     _feederWorker = std::make_unique<FeederThread>(
         _appSettings.getConnectivityInfos(), goal,
         FeederThread::Callbacks {
@@ -382,20 +392,33 @@ void Controller::_runFeeder(FeederThread::Goal goal) {
             .onFilesGenerated =
                 [this](const FeederThread::LibraryCounts& counts) {
                     post([this, counts] {
-                        _library = page::Library { .tracks = counts.tracks, .leftOut = counts.leftOut, .sent = false };
-                        _sendLibrary();
-                        _sendWarnings();
+                        _library = page::Library { .tracks = counts.tracks, .leftOut = counts.leftOut, .sent = false, .checkedAt = now() };
+                        _libraryChanged();
                     });
                 },
-            .onSent =
-                [this] {
-                    post([this] {
-                        if (!_library) return;
-                        _library->sent = true;
-                        _sendLibrary();
+            .onSending =
+                [this, run] {
+                    post([this, run] {
+                        if (run != _feederTab.run) return;
+                        _setLibraryRun({ .step = Step::Sending, .failedStep = {}, .failure = {} });
                     });
                 },
-            .onFinished = [this, run] { post([this, run] { _runFinished(Tab::Feeder, run); }); },
+            .onSent = [this] { post([this] { _setLibrarySent(/*sent=*/true); }); },
+            .onFailed =
+                [this, run](const std::string& why) {
+                    post([this, run, why] {
+                        if (run != _feederTab.run) return;
+                        _setLibraryRun({ .step = {}, .failedStep = _libraryRun.step, .failure = why });
+                    });
+                },
+            .onFinished =
+                [this, run] {
+                    post([this, run] {
+                        if (run != _feederTab.run) return;
+                        if (_libraryRun.step) _setLibraryRun({});
+                        _runFinished(Tab::Feeder, run);
+                    });
+                },
         }
     );
 }
@@ -413,6 +436,9 @@ void Controller::_connect(std::string hostUrl) {
     settings.platformHostUrl = std::move(hostUrl);
     settings.platformUsername.clear();
     _appSettings.save();
+
+    // what was sent was to another account, or another address
+    _setLibrarySent(/*sent=*/false);
 
     // a new session : a worker renewing the tokens of the previous one would use up those of the new one
     _startSession();
@@ -474,6 +500,7 @@ void Controller::_disconnect() {
 
     _appSettings.values().platformUsername.clear();
     _appSettings.save();
+    _setLibrarySent(/*sent=*/false);
 
     // forgotten at once, the platform being told meanwhile. The previous logout, if any, ends first
     _logout = std::jthread { [session = _appSettings.session()](const std::stop_token& stop) {
@@ -602,12 +629,21 @@ void Controller::_sendLogin() {
     _shell.sendToPage(page::loginEvent(_login));
 }
 
-void Controller::_sendLibrary() {
-    if (_library) _shell.sendToPage(page::libraryEvent(*_library));
+void Controller::_libraryChanged() {
+    if (!_library) return;
+    if (!last_check::save(AppSettings::getLastCheckFilePath(), *_library)) logs::warning("UI", "The last check could not be kept");
+    _shell.sendToPage(page::libraryEvent(*_library));
 }
 
-void Controller::_sendWarnings() {
-    _shell.sendToPage(page::warningsEvent(hasWarnings()));
+void Controller::_setLibrarySent(bool sent) {
+    if (!_library || _library->sent == sent) return;
+    _library->sent = sent;
+    _libraryChanged();
+}
+
+void Controller::_setLibraryRun(page::LibraryRun run) {
+    _libraryRun = std::move(run);
+    _shell.sendToPage(page::libraryRunEvent(_libraryRun));
 }
 
 void Controller::_sendUpdate() {

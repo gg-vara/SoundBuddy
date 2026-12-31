@@ -20,7 +20,7 @@
 namespace ui {
 
 // the entries of the tray or menu bar menu
-enum class MenuCommand : int { OpenMonitor = 1, Preferences, MyPlatform, Warnings, DataFolder, Quit, About };
+enum class MenuCommand : int { OpenMonitor = 1, Preferences, MyPlatform, DataFolder, Quit, About };
 
 // What the native shells share : they only display, on the user interface thread, and exchange messages with the application thread.
 // The Shell calls come from that thread, and are handed over. All the rest is on the user interface thread

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from 'bun:test';
-import { countMissing, spineWidth, toAlbums } from '../src/shelf';
+import { type Album, albumAt, albumNamed, countMissing, spineWidth, toAlbums, withLeaving } from '../src/shelf';
 
 const report = [
   { Name: 'One', Album: 'Small', Year: '' },
@@ -34,7 +34,50 @@ describe('shelf', () => {
   });
 
   test('spines are readable, and never take the whole shelf', () => {
-    expect(spineWidth(1)).toBeGreaterThanOrEqual(18);
+    expect(spineWidth(1)).toBeGreaterThanOrEqual(24);
     expect(spineWidth(5000)).toBe(60);
+  });
+
+  test('albums of the same title are told apart by their artist, and keep their tracks without one', () => {
+    const track = (artist: string, album = 'Greatest Hits') => ({ Album: album, 'Album Artist': artist, Year: '' });
+    expect(toAlbums([track('A'), track('B'), track('B')]).map(album => [album.artist, album.tracks.length])).toEqual([
+      ['B', 2],
+      ['A', 1],
+    ]);
+    expect(toAlbums([track('A'), track('')])).toHaveLength(1);
+    expect(toAlbums([track('A', ''), track('B', '')])).toHaveLength(1);
+  });
+
+  test('the artist of a track is never missing', () => {
+    const track = { Album: 'Alone', Artist: '', Year: '' };
+    expect(countMissing([track])).toEqual([['Year', 1]]);
+    expect(toAlbums([track])[0]?.missing).toEqual(['Year']);
+  });
+
+  const named = (...titles: string[]): Album[] => titles.map(title => ({ key: title, title, artist: '', missing: [], tracks: [] }));
+
+  test('albums which are gone leave from where they stood', () => {
+    const shelved = withLeaving(named('a', 'b', 'c', 'd'), named('a', 'c', 'e'));
+    expect(shelved.map(({ album, leaving }) => (leaving ? `(${album.title})` : album.title))).toEqual(['a', '(b)', 'c', '(d)', 'e']);
+    expect(withLeaving(named('a', 'b'), []).every(({ leaving }) => leaving)).toBe(true);
+  });
+
+  test('keys move along the shelf, within it', () => {
+    const albums = named(...'abcdefghijklmnop');
+    const at = (from: number, key: string) => albumAt(albums, albums[from] as Album, key)?.title;
+    expect([at(0, 'ArrowRight'), at(0, 'ArrowLeft'), at(3, 'End'), at(3, 'Home')]).toEqual(['b', undefined, 'p', 'a']);
+    expect([at(2, 'PageUp'), at(2, 'PageDown'), at(12, 'PageDown'), at(2, 'x')]).toEqual(['a', 'm', 'p', undefined]);
+  });
+
+  test('typing goes to the next title starting so', () => {
+    const albums = named('Night Bus', 'Demo', 'Northern', 'Nobody');
+    const at = (from: number, typed: string) => albumNamed(albums, albums[from] as Album, typed)?.title;
+    expect([at(0, 'n'), at(2, 'n'), at(3, 'n'), at(2, 'no'), at(0, 'z')]).toEqual([
+      'Northern',
+      'Nobody',
+      'Night Bus',
+      'Northern',
+      undefined,
+    ]);
   });
 });

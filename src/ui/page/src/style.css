@@ -14,11 +14,16 @@
   --accent: #170d12;
   --accent-text: #ffffff;
   --ok: #1f8a54;
-  --warn: #a86a00;
+  --warn: #8f5a00;
   --issue: #c8102e;
   --wall: #f4c3d0;
   --board: #170d12;
   --sticker: #ffe11a;
+  --blank-sleeve: rgba(255, 255, 255, 0.5);
+  /* around what can be typed in or switched : seen on its own */
+  --control: #8d7780;
+  /* off the height of the records, in a low window */
+  --shorter: 0px;
   --shadow: 0 8px 24px rgba(23, 13, 18, 0.16);
   --scrim: rgba(23, 13, 18, 0.4);
   /* ships with Windows, and has condensed widths; its nearest relatives elsewhere */
@@ -40,6 +45,8 @@
     --issue: #ff7a8a;
     --wall: #4a1f33;
     --board: #0b0508;
+    --blank-sleeve: rgba(255, 255, 255, 0.08);
+    --control: #8f727d;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     --scrim: rgba(0, 0, 0, 0.6);
   }
@@ -263,6 +270,7 @@ main {
 /* library : what the last check says, then the shelf, then the record pulled out */
 
 .library {
+  overflow-anchor: none;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -293,12 +301,32 @@ h1 {
   line-height: 1.1;
   text-wrap: balance;
 }
+.say-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+}
 .say p {
   margin: 2px 0 0;
   color: var(--muted);
 }
-.say p.failed {
+.say p.failed,
+.login-step p.failed {
   color: var(--issue);
+}
+/* a text and the one it replaces (see Swap.tsx) */
+.swap {
+  position: relative;
+  display: block;
+}
+.swap > span {
+  display: block;
+}
+.swap-previous {
+  position: absolute;
+  inset: 0 0 auto;
+  opacity: 0; /* once gone */
 }
 .link {
   border: 0;
@@ -312,13 +340,23 @@ h1 {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.link:disabled {
+.link {
+  transition: opacity 0.15s;
+}
+.link:disabled,
+.link[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }
 
+.below {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
 .wall {
   flex: none;
+  position: relative;
   background: var(--wall);
   padding: 8px 24px 0;
 }
@@ -339,6 +377,7 @@ h1 {
   padding: 0;
   min-height: 32px;
   cursor: pointer;
+  transition: border-color 0.15s;
 }
 .reasons button:hover,
 .reasons button[aria-pressed="true"] {
@@ -347,40 +386,58 @@ h1 {
 .reasons button[aria-pressed="true"] {
   font-weight: 600;
 }
+.tally {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
 
 /* spines stand a little below the edge of the shelf, for the one pulled out to stay whole */
+.shelf-box {
+  position: relative;
+  height: calc(196px - var(--shorter));
+  margin: 0 -24px;
+}
 .shelf {
+  position: relative;
   display: flex;
   align-items: flex-end;
-  gap: 1px;
-  height: 196px;
-  margin-right: -24px;
+  height: 100%;
+  padding: 0 24px;
   overflow: auto hidden;
   scrollbar-width: none;
 }
-.spine {
+.spine,
+.plain-row i {
   width: var(--width);
-  position: relative;
+  height: calc(var(--height) - var(--shorter));
   flex: none;
-  margin: 0 0 -24px;
+  margin: 0 1px -24px 0;
+  background: var(--sleeve);
+  box-shadow:
+    inset 1px 0 rgba(255, 255, 255, 0.2),
+    inset -2px 0 rgba(0, 0, 0, 0.13);
+}
+.spine {
+  position: relative;
   padding: 9px 0 24px;
   border: 0;
   display: flex;
   align-items: center;
   overflow: hidden;
   cursor: pointer;
+  color: var(--lettering);
   writing-mode: vertical-rl;
   white-space: nowrap;
   font: 600 15px / 1 var(--display);
   font-stretch: 75%;
-  box-shadow:
-    inset 1px 0 rgba(255, 255, 255, 0.2),
-    inset -2px 0 rgba(0, 0, 0, 0.13);
   transition:
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.3, 1),
-    width 0.22s ease-out;
+    transform 0.24s var(--settle),
+    width 0.24s var(--settle),
+    margin 0.24s var(--settle);
 }
 .spine > span {
+  max-height: calc(var(--height) - var(--shorter) - var(--stickers));
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -389,15 +446,26 @@ h1 {
 }
 .spine[aria-pressed="true"] {
   transform: translateY(-22px);
+  anchor-name: --pulled;
 }
+/* told apart from any sleeve, light or dark */
 .spine:focus-visible {
+  outline: 2px solid #fff;
   outline-offset: -4px;
-  outline-color: var(--sticker);
+  box-shadow:
+    inset 0 0 0 2px #170d12,
+    inset 0 0 0 6px #170d12;
 }
-/* out of the way, so that those left stand together */
+/* behind the board, then out of the way : those left stand together */
 .spine.sunk {
-  transform: translateY(110px);
+  width: 0;
+  margin-right: 0;
+  transform: translateY(110%);
   cursor: default;
+  transition:
+    transform 0.2s ease-in,
+    width 0.2s 0.1s var(--settle),
+    margin 0.2s 0.1s;
 }
 .spine b {
   position: absolute;
@@ -407,25 +475,144 @@ h1 {
   background: var(--sticker);
   box-shadow: 0 1px rgba(0, 0, 0, 0.25);
 }
-.empty-spine {
-  background: rgba(255, 255, 255, 0.5);
-  pointer-events: none;
-}
 .more-spines {
   flex: none;
   align-self: center;
   padding: 0 24px 0 16px;
 }
+
+/* sleeves without a title : waiting for a check, then coloured one after the other when nothing is missing */
+.plain-row {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding-left: 24px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.plain-row i {
+  transition:
+    background 0.3s calc(var(--order) * 14ms),
+    transform 0.26s ease-in;
+}
+.wall[data-kind="unchecked"] .plain-row i {
+  background: var(--blank-sleeve);
+}
+.wall[data-kind="albums"] .plain-row i {
+  background: var(--blank-sleeve);
+  transform: translateY(105%);
+}
+
+/* more on this side */
+.turn {
+  position: absolute;
+  top: calc(50% - 22px);
+  width: 30px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  color: var(--accent-text);
+  background: var(--accent);
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+.turn.left {
+  left: 0;
+}
+.turn.right {
+  right: 0;
+}
+.turn.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .board {
   position: relative;
   height: 9px;
   margin: 0 -24px;
   background: var(--board);
+  overflow: hidden;
 }
-@media (prefers-color-scheme: dark) {
-  .empty-spine {
-    background: rgba(255, 255, 255, 0.08);
+/* the record pulled out must be inside the block which positions its mark */
+.first-shelf {
+  position: relative;
+  margin: 0 -24px;
+  overflow: clip;
+}
+.first-shelf .shelf-box,
+.first-shelf .board {
+  margin: 0;
+}
+/* under the record pulled out, wherever the shelf is scrolled */
+.pulled-mark {
+  position: absolute;
+  position-anchor: --pulled;
+  position-visibility: anchors-visible;
+  bottom: 5px;
+  height: 4px;
+  left: anchor(left);
+  width: anchor-size(width);
+  background: var(--sticker);
+  transition:
+    left 0.24s var(--settle),
+    width 0.24s var(--settle),
+    opacity 0.2s;
+}
+/* a run in progress goes to and fro; sent, the line is drawn whole (see Shelf.tsx) */
+.groove {
+  position: absolute;
+  inset: 3px 0;
+  background: var(--sticker);
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.first-shelf.working .groove {
+  opacity: 1;
+  animation: groove 1.3s ease-in-out infinite alternate;
+}
+.first-shelf.working .pulled-mark {
+  opacity: 0;
+}
+@keyframes groove {
+  from {
+    transform: translateX(0) scaleX(0.22);
   }
+  to {
+    transform: translateX(78%) scaleX(0.22);
+  }
+}
+
+/* only while there is no record to show */
+.second-shelf {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin: 0 -24px;
+  transition: grid-template-rows 0.36s var(--settle);
+}
+.second-shelf > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.second-shelf .shelf-box,
+.second-shelf .board {
+  margin: 0;
+}
+.second-shelf .shelf-box {
+  height: calc(205px - var(--shorter));
+}
+.wall[data-kind="albums"] .second-shelf {
+  grid-template-rows: 0fr;
+}
+/* nothing below to scroll to */
+.library:has(.wall:not([data-kind="albums"])) {
+  overflow: hidden;
 }
 
 .record {
@@ -436,21 +623,35 @@ h1 {
   flex-direction: column;
   padding: 12px 24px 0;
 }
-.record > p {
-  margin: 0;
-  color: var(--muted);
+.wall:not([data-kind="albums"]) + .record {
+  flex-basis: 0;
+  padding: 0;
 }
 h2 {
   font-size: 24px;
   line-height: 1.2;
 }
-.record h2 small {
-  margin-left: 14px;
-  font:
-    14px / 1.45 "Segoe UI Variable Text",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
+h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.record-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.record-title h2 {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.record-title .copy {
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.record-title .copy.copied {
+  color: var(--ok);
 }
 mark {
   background: var(--sticker);
@@ -501,9 +702,12 @@ mark {
 }
 .progress > div {
   height: 100%;
-  width: 0;
   background: var(--sticker);
-  transition: width 0.9s linear;
+  transform-origin: left;
+  transition: transform 0.9s linear;
+}
+.progress > div.back {
+  transition: none;
 }
 
 .button svg,
@@ -514,15 +718,44 @@ mark {
   height: 16px;
   flex: none;
 }
-.button.busy svg {
-  display: none;
+.spinner {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+/* the icon turns into the spinner, in the same place */
+.button-icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.button-icon > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.18s,
+    scale 0.18s;
+}
+.button-icon .spinner,
+.button.busy .button-icon svg {
+  opacity: 0;
+  scale: 0.5;
+}
+.button.busy .button-icon .spinner {
+  opacity: 1;
+  scale: 1;
 }
 .button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   white-space: nowrap;
-  border: 1px solid var(--border);
+  overflow: hidden;
+  border: 1px solid var(--control);
   background: var(--surface);
   color: var(--text);
   font-weight: 500;
@@ -535,7 +768,7 @@ mark {
   border-color: transparent;
   color: var(--accent-text);
 }
-.button:hover:not(:disabled) {
+.button:hover:not(:disabled, [aria-disabled="true"]) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -543,19 +776,10 @@ mark {
   opacity: 0.55;
   cursor: default;
 }
+.button[aria-disabled="true"] {
+  cursor: default;
+}
 
-.spinner {
-  display: none;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  animation: spin 0.8s linear infinite;
-}
-.button.busy .spinner {
-  display: block;
-}
 @keyframes spin {
   to {
     transform: rotate(1turn);
@@ -582,7 +806,7 @@ mark {
   flex: none;
   position: relative;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   transition: background 0.2s;
 }
 .switch .thumb {
@@ -592,14 +816,16 @@ mark {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+  background: var(--control);
+  transition:
+    transform 0.25s var(--settle),
+    background 0.2s;
 }
 .switch input:checked + .track {
   background: var(--accent);
 }
 .switch input:checked + .track .thumb {
+  background: var(--accent-text);
   transform: translateX(14px);
 }
 .switch input:focus-visible + .track {
@@ -651,12 +877,13 @@ mark {
   text-align: center;
 }
 
-/* sheets : preferences, warnings */
+/* sheets : login, preferences, log, about */
 
 /* native modal dialogs : spring in over a fading backdrop, sink out */
 .sheet {
   width: min(440px, calc(100% - 40px));
   max-height: calc(100% - 40px);
+  overflow: hidden;
   padding: 0;
   border-radius: 3px;
   color: var(--text);
@@ -743,7 +970,7 @@ mark {
   gap: 12px;
   margin-bottom: 8px;
 }
-.update-row span {
+.update-row [role="status"] {
   flex: 1;
   overflow-wrap: anywhere;
 }
@@ -762,28 +989,30 @@ legend {
   font-size: 12.5px;
   font-weight: 600;
 }
-.sheet input[type="url"],
-.sheet input[type="text"],
-.sheet input[type="password"] {
+.field > span {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.login-step p {
+  margin: 0 0 14px;
+  color: var(--muted);
+}
+.sheet input[type="url"] {
   width: 100%;
   font: inherit;
   color: var(--text);
   padding: 8px 11px;
   border-radius: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   background: var(--surface);
 }
-.password {
-  position: relative;
+.sheet input::placeholder {
+  color: var(--muted);
 }
-.sheet .password input {
-  padding-right: 40px;
-}
-.password .icon-button {
-  position: absolute;
-  right: 2px;
-  top: 50%;
-  transform: translateY(-50%);
+.sheet input:disabled {
+  border-color: var(--border);
+  color: var(--muted);
 }
 .actions {
   flex-wrap: wrap;
@@ -793,14 +1022,6 @@ legend {
   margin-top: 4px;
 }
 
-.table-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  border-radius: 3px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
 table {
   border-collapse: collapse;
   width: max-content;
@@ -814,7 +1035,7 @@ td {
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
-  max-width: 360px;
+  max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -824,22 +1045,7 @@ th {
   background: var(--surface-2);
   font-weight: 600;
 }
-td.missing {
-  color: var(--warn);
-  font-weight: 600;
-}
-.congrats {
-  margin: auto;
-  padding: 40px 20px;
-  text-align: center;
-}
-.congrats strong {
-  display: block;
-  font-size: 15px;
-  margin-bottom: 4px;
-}
 
-/* the tracks of a record : lines, without the frame of the report */
 .tracks {
   flex: 1;
   min-height: 0;
@@ -861,8 +1067,63 @@ td.missing {
   padding: 5px 12px 5px 0;
 }
 
+/* a narrow window : icons do without their words, still told by their title */
+@media (max-width: 600px) {
+  .if-room {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .say-text {
+    flex-basis: 220px;
+  }
+  .say-actions {
+    gap: 4px 16px;
+  }
+}
+
+/* a low window : the tracks stay in sight */
+@media (max-height: 560px) {
+  :root {
+    --shorter: 62px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  .say {
+    gap: 4px 18px;
+    padding-bottom: 10px;
+  }
+  .record {
+    flex-basis: 118px;
+    padding-top: 6px;
+  }
+}
+
+/* states still tell themselves apart, without moving there */
 @media (prefers-reduced-motion: reduce) {
-  .spine {
+  .spine,
+  .spine.sunk,
+  .plain-row i,
+  .second-shelf,
+  .pulled-mark,
+  .progress > div {
     transition: none;
+  }
+  .switch .thumb {
+    transition: background 0.2s;
+  }
+  .sheet,
+  .sheet[open],
+  .menu,
+  .menu:popover-open {
+    transform: none;
+  }
+  .first-shelf.working .groove {
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    from {
+      opacity: 0.35;
+    }
   }
 }

@@ -38,6 +38,8 @@ const char* connectivityName(heartbeat::Connectivity connectivity) {
     switch (connectivity) {
         case heartbeat::Connectivity::Refused:
             break;
+        case heartbeat::Connectivity::LoggedOut:
+            return "loggedOut";
         case heartbeat::Connectivity::Unreachable:
             return "unreachable";
         case heartbeat::Connectivity::Checking:
@@ -66,8 +68,6 @@ const char* panelName(Panel panel) {
     switch (panel) {
         case Panel::Preferences:
             break;
-        case Panel::Warnings:
-            return "warnings";
         case Panel::About:
             return "about";
     }
@@ -164,6 +164,23 @@ yyjson_mut_val* libraryValue(yyjson_mut_doc* doc, const std::optional<Library>& 
     yyjson_mut_obj_add_uint(doc, value, "tracks", library->tracks);
     yyjson_mut_obj_add_uint(doc, value, "leftOut", library->leftOut);
     yyjson_mut_obj_add_bool(doc, value, "sent", library->sent);
+    yyjson_mut_obj_add_int(doc, value, "checkedAt", library->checkedAt);
+    return value;
+}
+
+void addStep(yyjson_mut_doc* doc, yyjson_mut_val* object, const char* key, const std::optional<LibraryRun::Step>& step) {
+    if (step) {
+        addString(doc, object, key, *step == LibraryRun::Step::Sending ? "sending" : "reading");
+    } else {
+        yyjson_mut_obj_add_null(doc, object, key);
+    }
+}
+
+yyjson_mut_val* libraryRunValue(yyjson_mut_doc* doc, const LibraryRun& run) {
+    auto* const value = yyjson_mut_obj(doc);
+    addStep(doc, value, "step", run.step);
+    addStep(doc, value, "failedStep", run.failedStep);
+    addString(doc, value, "failure", run.failure);
     return value;
 }
 
@@ -233,8 +250,8 @@ std::string state(const State& state) {
     addRaw(doc, root, "nowPlaying", state.nowPlaying);
     yyjson_mut_obj_add_val(doc, root, "settings", settingsValue(doc, state.settings));
     yyjson_mut_obj_add_bool(doc, root, "canOpenPlatform", state.canOpenPlatform);
-    yyjson_mut_obj_add_bool(doc, root, "hasWarnings", state.hasWarnings);
     yyjson_mut_obj_add_val(doc, root, "library", libraryValue(doc, state.library));
+    yyjson_mut_obj_add_val(doc, root, "libraryRun", libraryRunValue(doc, state.libraryRun));
     yyjson_mut_obj_add_bool(doc, root, "searchingUpdates", state.searchingUpdates);
     yyjson_mut_obj_add_val(doc, root, "updateResult", updateResultValue(doc, state.updateResult));
     yyjson_mut_obj_add_val(doc, root, "login", loginValue(doc, state.login));
@@ -281,16 +298,16 @@ std::string settingsEvent(const settings::Settings& settings, bool canOpenPlatfo
     return changed.write();
 }
 
-std::string warningsEvent(bool hasWarnings) {
-    const auto changed = event("warnings");
-    yyjson_mut_obj_add_bool(changed.doc(), changed.root(), "hasWarnings", hasWarnings);
-    return changed.write();
-}
-
 std::string libraryEvent(const Library& library) {
     const auto read = event("library");
     yyjson_mut_obj_add_val(read.doc(), read.root(), "library", libraryValue(read.doc(), library));
     return read.write();
+}
+
+std::string libraryRunEvent(const LibraryRun& run) {
+    const auto changed = event("libraryRun");
+    yyjson_mut_obj_add_val(changed.doc(), changed.root(), "run", libraryRunValue(changed.doc(), run));
+    return changed.write();
 }
 
 std::string updateEvent(bool searching, const std::optional<UpdateResult>& result) {

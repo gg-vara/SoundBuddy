@@ -5,8 +5,8 @@
 
 export type Tab = 'shout' | 'feeder';
 export type MessageKind = 'standard' | 'warning' | 'issue';
-export type Connectivity = 'refused' | 'unreachable' | 'checking' | 'connected';
-export type PanelName = 'preferences' | 'warnings' | 'about' | 'log';
+export type Connectivity = 'loggedOut' | 'refused' | 'unreachable' | 'checking' | 'connected';
+export type PanelName = 'preferences' | 'login' | 'about' | 'log';
 
 export interface LogMessage {
   text: string;
@@ -75,6 +75,16 @@ export interface Library {
   tracks: number; // ready for the platform
   leftOut: number; // missing metadata : those of the warnings report
   sent: boolean; // the platform has it
+  checkedAt: number; // milliseconds since the epoch, maybe before this launch
+}
+
+export type LibraryStep = 'reading' | 'sending';
+
+// what the application is doing with the library, or how it failed
+export interface LibraryRun {
+  step: LibraryStep | null; // in progress
+  failedStep: LibraryStep | null; // of the last run
+  failure: string;
 }
 
 // the whole state, answering the "ready" query
@@ -86,8 +96,8 @@ export interface NativeState {
   nowPlaying: Shout | null;
   settings: Settings;
   canOpenPlatform: boolean;
-  hasWarnings: boolean;
   library: Library | null; // once read
+  libraryRun: LibraryRun;
   searchingUpdates: boolean;
   updateResult: UpdateResult | null;
   login: Login;
@@ -100,8 +110,8 @@ export type NativeEvent =
   | { type: 'run'; tab: Tab; running: boolean; newLog: boolean }
   | { type: 'nowPlaying'; shout: Shout | null }
   | { type: 'settings'; settings: Settings; canOpenPlatform: boolean }
-  | { type: 'warnings'; hasWarnings: boolean }
   | { type: 'library'; library: Library }
+  | { type: 'libraryRun'; run: LibraryRun }
   | { type: 'update'; searching: boolean; result: UpdateResult | null }
   | { type: 'panel'; panel: PanelName }
   | { type: 'login'; login: Login };
@@ -118,8 +128,8 @@ export interface PageData {
   nowPlaying: Shout | null;
   settings: Settings;
   canOpenPlatform: boolean;
-  hasWarnings: boolean;
   library: Library | null;
+  libraryRun: LibraryRun;
   searchingUpdates: boolean;
   updateResult: UpdateResult | null;
   login: Login;
@@ -136,8 +146,8 @@ export function fromNativeState(state: NativeState): PageData {
     nowPlaying: state.nowPlaying,
     settings: state.settings,
     canOpenPlatform: state.canOpenPlatform,
-    hasWarnings: state.hasWarnings,
     library: state.library,
+    libraryRun: state.libraryRun,
     searchingUpdates: state.searchingUpdates,
     updateResult: state.updateResult,
     login: state.login,
@@ -151,10 +161,16 @@ export function appendLog(log: LogMessage[], message: LogMessage, replaceLast: b
   return [...log, message].slice(-maxLogEntries);
 }
 
+// the login is checked again every now and then : meanwhile, the last answer stands rather than blinking
+function nextStatus(current: Status, next: Status): Status {
+  const answered = current.connectivity === 'connected' || current.connectivity === 'unreachable';
+  return next.connectivity === 'checking' && answered ? current : next;
+}
+
 export function applyEvent(data: PageData, event: NativeEvent): PageData {
   switch (event.type) {
     case 'status':
-      return { ...data, status: event.status };
+      return { ...data, status: nextStatus(data.status, event.status) };
     case 'log':
       return { ...data, logs: { ...data.logs, [event.tab]: appendLog(data.logs[event.tab], event.message, event.replaceLast) } };
     case 'run':
@@ -169,8 +185,8 @@ export function applyEvent(data: PageData, event: NativeEvent): PageData {
       return { ...data, login: event.login };
     case 'settings':
       return { ...data, settings: event.settings, canOpenPlatform: event.canOpenPlatform };
-    case 'warnings':
-      return { ...data, hasWarnings: event.hasWarnings };
+    case 'libraryRun':
+      return { ...data, libraryRun: event.run };
     case 'library':
       return { ...data, library: event.library };
     case 'update':

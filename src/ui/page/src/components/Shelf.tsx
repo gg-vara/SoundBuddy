@@ -2,17 +2,41 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The albums with something missing, as record spines : one yellow sticker for each missing detail.
-// A spine pulled out shows its tracks; choosing a detail sinks the albums which have it
-import { CalendarDays, CalendarPlus, Disc3, Hash, type IconNode, Tag, TriangleAlert, Type, UserRound } from 'lucide';
-import { createMemo, createSignal, For, Show } from 'solid-js';
+// A spine pulled out shows its tracks; choosing a detail sinks the albums which have it.
+// Before a check, and when nothing is missing, the shelves are full of plain sleeves : blank ones, then coloured
+import {
+  CalendarDays,
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Disc3,
+  Hash,
+  type IconNode,
+  Tag,
+  TriangleAlert,
+  Type,
+  UserRound,
+  X,
+} from 'lucide';
+import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js';
+import { animate, settle } from '../animations';
+import { copyText } from '../clipboard';
 import { type Text, t } from '../i18n';
-import { type Album, countMissing, spineWidth, toAlbums } from '../shelf';
-import type { WarningsReport } from '../state';
+import { type Album, albumAt, albumNamed, countMissing, type Shelved, spineWidth, toAlbums, withLeaving } from '../shelf';
+import type { Library, WarningsReport } from '../state';
 import { Icon } from './Icon';
+import { Swap } from './Swap';
 
-// beyond, the shelf would be too slow to show, and too long to look through
-const maxSpines = 300;
-const emptySpines = Array.from({ length: 40 }, (_, index) => index);
+// at once : more would be too slow to show
+const spinesByBatch = 300;
+// enough for a wide window
+const plainSleeves = Array.from({ length: 110 }, (_, index) => index);
+// for an album to go, as in style.css
+const leavingMs = 320;
+// between two letters of the same word
+const typingMs = 700;
 
 // sleeve and lettering
 const sleeves = [
@@ -33,6 +57,7 @@ const sleeves = [
 const names: Record<string, Text> = {
   Name: 'title',
   Album: 'album',
+  Artist: 'artist',
   'Album Artist': 'album artist',
   'Track Number': 'track number',
   Year: 'year',
@@ -52,32 +77,63 @@ const nameOf = (column: string) => {
   const name = names[column];
   return name ? t(name) : column;
 };
-const shownColumns = ['Track Number', 'Name', 'Album Artist', 'Year', 'Genre'];
+const shownColumns = ['Track Number', 'Name', 'Artist', 'Album Artist', 'Year', 'Genre'];
 
-const spineHeight = (index: number) => 170 + ((index * 37) % 20);
+const titleOf = (album: Album) => album.title || t('No album');
+
+// an album keeps its looks from a check to the next, wherever it stands
+const looksOf = (key: string) => {
+  let hash = 7;
+  for (const letter of key) hash = (hash * 31 + (letter.codePointAt(0) ?? 0)) % 1_000_003;
+  return hash;
+};
+const spineHeight = (looks: number) => 178 + (looks % 9);
 // from the foot of the spine, the first being the lowest
-const stickerBottom = (index: number, sticker: number) => 29 + ((index * 29) % 9) + sticker * 11;
+const stickerBottom = (looks: number, sticker: number) => 29 + (looks % 7) + sticker * 11;
 
-export function Shelf(props: { report: WarningsReport; checked: boolean; musicApp: string; language: string }) {
-  const albums = createMemo(() => toAlbums(props.report));
-  const spines = createMemo(() => albums().slice(0, maxSpines));
-  const reasons = createMemo(() => countMissing(props.report));
+export function Shelf(props: { report: WarningsReport; library: Library | null; working: boolean; outdated: boolean; language: string }) {
+  // the albums are known a little after their count
+  const kind = createMemo(() => {
+    if (props.library?.leftOut === 0) return 'perfect';
+    return props.library && props.report.length > 0 ? 'albums' : 'unchecked';
+  });
+  const report = createMemo(() => (kind() === 'albums' ? props.report : []));
+  const albums = createMemo(() => toAlbums(report()));
+  const reasons = createMemo(() => countMissing(report()));
   const number = createMemo(() => new Intl.NumberFormat(props.language));
 
   // as the user chose : what a new check no longer has is ignored
   const [chosenReason, setChosenReason] = createSignal<string | null>(null);
-  const [chosenTitle, setChosenTitle] = createSignal<string | null>(null);
+  const [chosenKey, setChosenKey] = createSignal<string | null>(null);
+  const [limit, setLimit] = createSignal(spinesByBatch);
   const reason = createMemo(() => (reasons().some(([column]) => column === chosenReason()) ? chosenReason() : null));
   const fits = (album: Album) => {
     const wanted = reason();
     return wanted === null || album.missing.includes(wanted);
   };
-  const selected = createMemo(() => {
-    const candidates = spines().filter(fits);
-    return candidates.find(album => album.title === chosenTitle()) ?? candidates[0];
+
+  // chosen among all of them, then as many as can be shown
+  const matching = createMemo(() => albums().filter(fits));
+  const standing = createMemo(() => matching().slice(0, limit()));
+  const placed = createMemo(() => {
+    const shown = new Set(standing().map(album => album.key));
+    return albums().filter((album, index) => index < limit() || shown.has(album.key));
+  });
+  const selected = createMemo(() => standing().find(album => album.key === chosenKey()) ?? standing()[0]);
+
+  // those which are gone leave the shelf before being removed
+  const [swept, sweep] = createSignal(0);
+  const shelved = createMemo<{ placed: Album[]; spines: Shelved[] }>(previous => {
+    swept();
+    const next = placed();
+    return { placed: next, spines: withLeaving(!previous || previous.placed === next ? next : previous.placed, next) };
+  });
+  createEffect(shelved, ({ spines }) => {
+    if (!spines.some(spine => spine.leaving)) return;
+    const timer = setTimeout(() => sweep(count => count + 1), leavingMs);
+    return () => clearTimeout(timer);
   });
 
-  const titleOf = (album: Album) => album.title || t('No album');
   const summary = (album: Album) => {
     const missing = new Intl.ListFormat(props.language).format(album.missing.map(nameOf));
     return album.tracks.length === 1
@@ -85,112 +141,316 @@ export function Shelf(props: { report: WarningsReport; checked: boolean; musicAp
       : t('%1 tracks, missing: %2', number().format(album.tracks.length), missing);
   };
 
+  const tally = () => {
+    const all = number().format(albums().length);
+    if (reason()) return t('%1 of %2 albums', number().format(matching().length), all);
+    return albums().length === 1 ? t('1 album') : t('%1 albums', all);
+  };
+  const isToday = () => new Date(props.library?.checkedAt ?? 0).toDateString() === new Date().toDateString();
+  const checked = () => {
+    if (!props.library) return '';
+    const at = new Date(props.library.checkedAt);
+    return isToday()
+      ? t('Checked at %1', new Intl.DateTimeFormat(props.language, { timeStyle: 'short' }).format(at))
+      : t('Checked on %1', new Intl.DateTimeFormat(props.language, { dateStyle: 'medium' }).format(at));
+  };
+
   let shelf!: HTMLDivElement;
 
-  // one stop for the Tab key : arrows go from an album to the next
-  const move = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    const current = selected();
-    if (step === 0 || !current) return;
-    event.preventDefault();
-    const candidates = spines().filter(fits);
-    const next = candidates[candidates.indexOf(current) + step];
-    if (!next) return;
-    setChosenTitle(next.title);
-    shelf.querySelector<HTMLElement>(`[data-index="${spines().indexOf(next)}"]`)?.focus();
+  // whether there is more on each side
+  const [edges, setEdges] = createSignal({ left: false, right: false }, { equals: (a, b) => a.left === b.left && a.right === b.right });
+  const lookAround = () => {
+    // the browser would scroll up to the foot of the spines, which stands below the edge
+    shelf.scrollTop = 0;
+    setEdges({ left: shelf.scrollLeft > 2, right: shelf.scrollLeft + shelf.clientWidth < shelf.scrollWidth - 2 });
   };
+  const turn = (direction: 1 | -1) => shelf.scrollBy({ left: direction * shelf.clientWidth * 0.8, behavior: 'smooth' });
+
+  onSettled(() => {
+    // moves along the shelf; at its ends, the page scrolls as usual
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const before = shelf.scrollLeft;
+      shelf.scrollLeft += event.deltaY;
+      if (shelf.scrollLeft !== before) event.preventDefault();
+    };
+    shelf.addEventListener('wheel', onWheel, { passive: false });
+    const observer = new ResizeObserver(lookAround);
+    observer.observe(shelf);
+    return () => {
+      shelf.removeEventListener('wheel', onWheel);
+      observer.disconnect();
+    };
+  });
+  createEffect(shelved, lookAround);
+
+  const chooseReason = (column: string) => {
+    setChosenReason(reason() === column ? null : column);
+    setLimit(spinesByBatch);
+    shelf.scrollTo({ left: 0, behavior: 'smooth' });
+  };
+
+  // one stop for the Tab key : arrows, Home, End, Page Up and Page Down move along the shelf, letters go to a title
+  let typed = '';
+  let typedAt = 0;
+  const onKeyDown = (event: KeyboardEvent) => {
+    const current = selected();
+    if (!current || event.ctrlKey || event.altKey || event.metaKey) return;
+
+    let next = albumAt(standing(), current, event.key);
+    if (!next && event.key.length === 1) {
+      if (event.timeStamp - typedAt > typingMs) typed = '';
+      // a space alone presses the button
+      if (event.key === ' ' && typed === '') return;
+      typed += event.key;
+      typedAt = event.timeStamp;
+      event.preventDefault();
+      next = albumNamed(standing(), current, typed);
+    }
+    if (!next) return;
+    event.preventDefault();
+    setChosenKey(next.key);
+
+    const at = shelved().spines.findIndex(spine => spine.album === next);
+    const spine = shelf.querySelectorAll<HTMLElement>('.spine')[at];
+    if (!spine) return;
+    spine.focus({ preventScroll: true });
+    const margin = 60;
+    const left = Math.min(shelf.scrollLeft, spine.offsetLeft - margin);
+    shelf.scrollLeft = Math.max(left, spine.offsetLeft + spine.offsetWidth + margin - shelf.clientWidth);
+  };
+
+  // sent : a line drawn along the board, once
+  let groove!: HTMLElement;
+  const sent = createMemo(() => props.library?.sent === true);
+  createEffect(
+    sent,
+    isSent => {
+      if (!isSent) return;
+      animate(
+        groove,
+        [
+          { opacity: 1, transform: 'scaleX(0)' },
+          { opacity: 1, transform: 'scaleX(1)', offset: 0.55 },
+          { opacity: 0, transform: 'scaleX(1)' },
+        ],
+        { duration: 1100, easing: settle },
+      );
+    },
+    { defer: true },
+  );
+
+  // another album, or the first ones
+  let record!: HTMLDivElement;
+  const selectedKey = createMemo(() => selected()?.key);
+  createEffect(
+    selectedKey,
+    () => {
+      animate(record, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1 }], { duration: 220, easing: settle });
+    },
+    { defer: true },
+  );
 
   return (
     <>
-      <div class="wall">
+      <div class="wall" data-kind={kind()}>
         <div class="reasons">
           <Show when={reasons().length > 0}>
             <span>{t('Missing')}</span>
           </Show>
           <For each={reasons()} keyed={([column]) => column}>
             {entry => (
-              <button
-                type="button"
-                aria-pressed={reason() === entry()[0] ? 'true' : 'false'}
-                onClick={() => setChosenReason(reason() === entry()[0] ? null : entry()[0])}
-              >
+              <button type="button" aria-pressed={reason() === entry()[0] ? 'true' : 'false'} onClick={() => chooseReason(entry()[0])}>
                 <Icon icon={icons[entry()[0]] ?? TriangleAlert} />
                 {`${nameOf(entry()[0])} ${number().format(entry()[1])}`}
+                <Show when={reason() === entry()[0]}>
+                  <Icon icon={X} />
+                </Show>
               </button>
             )}
           </For>
-        </div>
-        <div
-          class="shelf"
-          role="toolbar"
-          aria-label={t('Albums with something missing')}
-          ref={shelf}
-          onKeyDown={move}
-          onWheel={event => {
-            shelf.scrollLeft += event.deltaY;
-          }}
-        >
-          <Show when={!props.checked}>
-            <For each={emptySpines}>
-              {index => (
-                <i class="spine empty-spine" style={{ '--width': `${20 + ((index * 7) % 13)}px`, height: `${spineHeight(index)}px` }} />
-              )}
-            </For>
-          </Show>
-          <For each={spines()} keyed={album => album.title}>
-            {(album, index) => (
-              <button
-                type="button"
-                class={['spine', { sunk: !fits(album()) }]}
-                data-index={index()}
-                tabindex={album() === selected() ? 0 : -1}
-                disabled={!fits(album())}
-                aria-pressed={album() === selected() ? 'true' : 'false'}
-                aria-label={`${titleOf(album())}, ${summary(album())}`}
-                title={titleOf(album())}
-                style={{
-                  '--width': fits(album()) ? `${spineWidth(album().tracks.length)}px` : '7px',
-                  height: `${spineHeight(index())}px`,
-                  background: sleeves[index() % sleeves.length]?.[0],
-                  color: sleeves[index() % sleeves.length]?.[1],
-                }}
-                onClick={() => setChosenTitle(album().title)}
-              >
-                {/* above the stickers, and away once sunk */}
-                <span style={{ 'max-height': `${spineHeight(index()) - stickerBottom(index(), album().missing.length) - 12}px` }}>
-                  {fits(album()) ? titleOf(album()) : ''}
-                </span>
-                <For each={album().missing}>{(_, sticker) => <b style={{ bottom: `${stickerBottom(index(), sticker())}px` }} />}</For>
-              </button>
-            )}
-          </For>
-          <Show when={albums().length > maxSpines}>
-            <span class="more-spines">{t('and %1 smaller ones', number().format(albums().length - maxSpines))}</span>
+          <Show when={props.library}>
+            <span class="tally" title={checked()}>
+              {/* when it was goes without saying, unless it is from another time */}
+              {kind() !== 'albums' ? checked() : isToday() && !props.outdated ? tally() : `${tally()} · ${checked()}`}
+            </span>
           </Show>
         </div>
-        <div class="board" />
+        <div class={['first-shelf', { working: props.working }]}>
+          <div class="shelf-box">
+            <PlainRow offset={0} />
+            <div
+              class="shelf"
+              role="toolbar"
+              aria-label={t('Albums with something missing')}
+              ref={shelf}
+              onKeyDown={onKeyDown}
+              onFocusIn={lookAround}
+              onScroll={lookAround}
+              onTransitionEnd={lookAround}
+            >
+              <For each={shelved().spines} keyed={({ album }) => album.key}>
+                {(spine, index) => (
+                  <Spine
+                    spine={spine()}
+                    index={index()}
+                    fits={fits(spine().album)}
+                    pulled={spine().album.key === selected()?.key}
+                    label={`${titleOf(spine().album)}, ${summary(spine().album)}`}
+                    onPull={() => setChosenKey(spine().album.key)}
+                  />
+                )}
+              </For>
+              <Show when={matching().length > limit()}>
+                <button type="button" class="link more-spines" onClick={() => setLimit(count => count + spinesByBatch)}>
+                  {t('Show %1 more', number().format(Math.min(spinesByBatch, matching().length - limit())))}
+                </button>
+              </Show>
+            </div>
+            {/* for the mouse : the keyboard has its arrows */}
+            <button
+              type="button"
+              class={['turn', 'left', { hidden: !edges().left }]}
+              tabindex={-1}
+              title={t('Earlier albums')}
+              onClick={() => turn(-1)}
+            >
+              <Icon icon={ChevronLeft} />
+            </button>
+            <button
+              type="button"
+              class={['turn', 'right', { hidden: !edges().right }]}
+              tabindex={-1}
+              title={t('Next albums')}
+              onClick={() => turn(1)}
+            >
+              <Icon icon={ChevronRight} />
+            </button>
+          </div>
+          <div class="board">
+            <i class="groove" ref={groove} />
+          </div>
+          <i class="pulled-mark" />
+        </div>
+        <div class="second-shelf">
+          <div>
+            <div class="shelf-box">
+              <PlainRow offset={5} />
+            </div>
+            <div class="board" />
+          </div>
+        </div>
       </div>
-      <div class="record">
-        <Show
-          when={selected()}
-          fallback={
-            <Show when={!props.checked}>
-              <p>{t('%1 must share its library as XML first: Preferences > Advanced.', props.musicApp)}</p>
-            </Show>
-          }
-        >
+      <div class="record" ref={record}>
+        <Show when={selected()}>
           {album => (
             <>
-              <h2>
-                {titleOf(album())}
-                <small>{summary(album())}</small>
-              </h2>
+              <div class="record-title">
+                <h2>{titleOf(album())}</h2>
+                <Show when={album().title}>
+                  <CopyTitle title={album().title} />
+                </Show>
+                <span>
+                  {album().artist ? `${t('by %1', album().artist)} · ` : ''}
+                  {summary(album())}
+                </span>
+              </div>
               <Tracks album={album()} />
             </>
           )}
         </Show>
       </div>
     </>
+  );
+}
+
+function Spine(props: { spine: Shelved; index: number; fits: boolean; pulled: boolean; label: string; onPull: () => void }) {
+  const album = () => props.spine.album;
+  const looks = createMemo(() => looksOf(album().key));
+  const sleeve = () => sleeves[looks() % sleeves.length] ?? sleeves[0];
+
+  // rises behind the board, one after the other
+  let spine!: HTMLButtonElement;
+  onSettled(() => {
+    const order = Math.min(
+      untrack(() => props.index),
+      28,
+    );
+    animate(spine, [{ transform: 'translateY(105%)', offset: 0 }], { duration: 460, delay: order * 14, easing: settle });
+  });
+
+  return (
+    <button
+      type="button"
+      class={['spine', { sunk: !props.fits || props.spine.leaving }]}
+      tabindex={props.pulled ? 0 : -1}
+      disabled={!props.fits || props.spine.leaving}
+      aria-pressed={props.pulled && !props.spine.leaving ? 'true' : 'false'}
+      aria-label={props.label}
+      title={titleOf(album())}
+      style={{
+        '--width': `${spineWidth(album().tracks.length)}px`,
+        '--height': `${spineHeight(looks())}px`,
+        '--stickers': `${stickerBottom(looks(), album().missing.length) + 10}px`,
+        '--sleeve': sleeve()[0],
+        '--lettering': sleeve()[1],
+      }}
+      onClick={() => props.onPull()}
+      ref={spine}
+    >
+      {/* above the stickers */}
+      <span>{titleOf(album())}</span>
+      <For each={album().missing}>{(_, sticker) => <b style={{ bottom: `${stickerBottom(looks(), sticker())}px` }} />}</For>
+    </button>
+  );
+}
+
+// sleeves without a title, only to be looked at
+function PlainRow(props: { offset: number }) {
+  return (
+    <div class="plain-row" aria-hidden="true">
+      <For each={plainSleeves}>
+        {index => {
+          const looks = looksOf(`${index} ${untrack(() => props.offset)}`);
+          return (
+            <i
+              style={{
+                '--order': String(Math.min(index, 60)),
+                '--width': `${24 + (looks % 17)}px`,
+                '--height': `${spineHeight(looks)}px`,
+                '--sleeve': (sleeves[(looks * 7) % sleeves.length] ?? sleeves[0])[0],
+              }}
+            />
+          );
+        }}
+      </For>
+    </div>
+  );
+}
+
+// to look for it in the music app
+function CopyTitle(props: { title: string }) {
+  const [copied, setCopied] = createSignal(false);
+  createEffect(copied, isCopied => {
+    if (!isCopied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  });
+
+  return (
+    <button
+      type="button"
+      class={['link', 'copy', { copied: copied() }]}
+      title={t('Copy the album title')}
+      onClick={() => {
+        copyText(props.title).then(setCopied, () => setCopied(false));
+      }}
+    >
+      <Icon icon={copied() ? Check : Copy} />
+      <span class="if-room">
+        <Swap text={copied() ? t('Copied') : t('Copy the album title')} />
+      </span>
+    </button>
   );
 }
 
@@ -211,11 +471,7 @@ function Tracks(props: { album: Album }) {
                   {column => (
                     <Show
                       when={track[column]}
-                      fallback={
-                        <td>
-                          <mark>{t('blank')}</mark>
-                        </td>
-                      }
+                      fallback={<td>{/* it is not needed */ column === 'Artist' ? '' : <mark>{t('blank')}</mark>}</td>}
                     >
                       {value => <td title={value()}>{value()}</td>}
                     </Show>

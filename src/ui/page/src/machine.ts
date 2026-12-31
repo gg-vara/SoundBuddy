@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// States of the page : loading, then in parallel the two workers, the shelf, the menu and the panels.
+// States of the page : loading, then in parallel the two workers, what shows of a library run, the shelf, the menu and the panels.
 // The data shown comes from the application (see state.ts); the regions only follow what the user asked for meanwhile,
 // so that a click is not repeated while the application has not answered yet. Tested in tests/machine.test.ts
-import { assign, fromPromise, type SnapshotFrom, setup } from 'xstate';
+import { assign, fromPromise, not, type SnapshotFrom, setup, stateIn } from 'xstate';
 import type { CommandName, Native } from './native';
 import {
   applyEvent,
@@ -55,6 +55,10 @@ export const pageMachine = setup({
   delays: {
     // the application answers a start or a stop right away : past this, the request is considered lost
     answerTimeout: 10_000,
+    // a library run done sooner is not told : its result is enough
+    progressAfter: 200,
+    // once told, long enough to be read
+    progressAtLeast: 600,
   },
   guards: {
     isRunning: ({ context }, params: { tab: Tab }) => context.data?.running[params.tab] === true,
@@ -62,6 +66,7 @@ export const pageMachine = setup({
     isTab: ({ event }, params: { tab: Tab }) => (event.type === 'ui.start' || event.type === 'ui.stop') && event.tab === params.tab,
     isPanel: ({ event }, params: { panel: PanelName }) => event.type === 'ui.openPanel' && event.panel === params.panel,
     isShelfOutdated: ({ context }) => context.data !== null && context.data.library !== context.reportOf,
+    isLoggedIn: ({ context }) => context.data?.canOpenPlatform === true,
     isRequested: ({ context }, params: { panel: PanelName }) => context.data?.requestedPanel === params.panel,
   },
   actions: {
@@ -149,6 +154,7 @@ export const pageMachine = setup({
           initial: 'idle',
           states: {
             idle: {
+              id: 'feederIdle',
               always: { guard: { type: 'isRunning', params: { tab: 'feeder' } }, target: 'running' },
               on: {
                 'ui.start': {
@@ -166,6 +172,17 @@ export const pageMachine = setup({
             running: {
               always: { guard: { type: 'isStopped', params: { tab: 'feeder' } }, target: 'idle' },
             },
+          },
+        },
+
+        // what the page shows of a library run : never a flash
+        progress: {
+          initial: 'hidden',
+          states: {
+            hidden: { always: { guard: not(stateIn('#feederIdle')), target: 'waiting' } },
+            waiting: { always: { guard: stateIn('#feederIdle'), target: 'hidden' }, after: { progressAfter: 'shown' } },
+            shown: { after: { progressAtLeast: 'ending' } },
+            ending: { always: { guard: stateIn('#feederIdle'), target: 'hidden' } },
           },
         },
 
@@ -210,11 +227,6 @@ export const pageMachine = setup({
               actions: 'clearRequestedPanel',
             },
             {
-              guard: { type: 'isRequested', params: { panel: 'warnings' } },
-              target: '.warnings',
-              actions: 'clearRequestedPanel',
-            },
-            {
               guard: { type: 'isRequested', params: { panel: 'about' } },
               target: '.about',
               actions: 'clearRequestedPanel',
@@ -223,31 +235,19 @@ export const pageMachine = setup({
           on: {
             'ui.openPanel': [
               { guard: { type: 'isPanel', params: { panel: 'preferences' } }, target: '.preferences' },
-              { guard: { type: 'isPanel', params: { panel: 'warnings' } }, target: '.warnings' },
+              { guard: { type: 'isPanel', params: { panel: 'login' } }, target: '.login' },
               { guard: { type: 'isPanel', params: { panel: 'about' } }, target: '.about' },
               { guard: { type: 'isPanel', params: { panel: 'log' } }, target: '.log' },
             ],
             'ui.closePanel': '.closed',
           },
           states: {
-            closed: { id: 'panelClosed' },
+            closed: {},
             about: {},
             log: {},
+            // logging in was all it was for : back to what comes next
+            login: { always: { guard: 'isLoggedIn', target: 'closed' } },
             preferences: {},
-            warnings: {
-              initial: 'loading',
-              states: {
-                loading: {
-                  invoke: {
-                    src: 'loadWarnings',
-                    input: ({ context }) => ({ native: context.native, texts: context.texts }),
-                    onDone: { target: 'shown', actions: assign({ report: ({ event }) => event.output }) },
-                    onError: '#panelClosed',
-                  },
-                },
-                shown: {},
-              },
-            },
           },
         },
       },
@@ -261,9 +261,10 @@ export type WorkerState = 'idle' | 'starting' | 'running' | 'stopping';
 
 // state of a region of "ready", or null while not ready
 export function regionState(snapshot: PageSnapshot, region: 'shout' | 'feeder'): WorkerState | null;
+export function regionState(snapshot: PageSnapshot, region: 'progress'): 'hidden' | 'waiting' | 'shown' | 'ending' | null;
 export function regionState(snapshot: PageSnapshot, region: 'menu'): 'closed' | 'open' | null;
 export function regionState(snapshot: PageSnapshot, region: 'panel'): 'closed' | PanelName | null;
-export function regionState(snapshot: PageSnapshot, region: 'shout' | 'feeder' | 'menu' | 'panel'): string | null {
+export function regionState(snapshot: PageSnapshot, region: 'shout' | 'feeder' | 'progress' | 'menu' | 'panel'): string | null {
   const { value } = snapshot;
   if (typeof value !== 'object' || !('ready' in value)) return null;
   const regionValue = (value.ready as Record<string, unknown>)[region];

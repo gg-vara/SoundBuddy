@@ -43,7 +43,7 @@ namespace {
 constexpr CGFloat defaultWidth = 760;
 constexpr CGFloat defaultHeight = 680;
 constexpr CGFloat minimumWidth = 480;
-constexpr CGFloat minimumHeight = 400;
+constexpr CGFloat minimumHeight = 520;
 
 #ifdef _DEBUG
 constexpr bool devTools = true;
@@ -159,7 +159,6 @@ class MacShell final : public NativeShell {
 
     void onMenuOpening() {
         [_statusMenu itemWithTag:static_cast<NSInteger>(MenuCommand::MyPlatform)].enabled = _canOpenPlatform();
-        [_statusMenu itemWithTag:static_cast<NSInteger>(MenuCommand::Warnings)].enabled = Controller::hasWarnings();
     }
 
     void onMenuCommand(NSInteger command) { _runMenuCommand(static_cast<MenuCommand>(command)); }
@@ -305,7 +304,6 @@ class MacShell final : public NativeShell {
         add(MenuCommand::Preferences, i18n::tr("Preferences"));
         add(MenuCommand::MyPlatform, i18n::format(i18n::tr("My %1"), { DEST_PLATFORM_PRODUCT_NAME }));
         [_statusMenu addItem:NSMenuItem.separatorItem];
-        add(MenuCommand::Warnings, i18n::tr("Read latest upload warnings report"));
         add(MenuCommand::DataFolder, i18n::tr("Access upload data folder"));
         [_statusMenu addItem:NSMenuItem.separatorItem];
         add(MenuCommand::Quit, i18n::tr("Quit"));

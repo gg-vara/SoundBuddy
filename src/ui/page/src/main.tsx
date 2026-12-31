@@ -5,7 +5,7 @@
 import { render } from '@solidjs/web';
 import { createActor } from 'xstate';
 import { App } from './App';
-import { bouncy, snappy } from './animations';
+import { bouncy, settle, snappy } from './animations';
 import { texts } from './i18n';
 import { pageMachine } from './machine';
 import { hostNative, listenToNative, type Native } from './native';
@@ -25,6 +25,7 @@ async function native(): Promise<Native> {
 const root = document.documentElement.style;
 root.setProperty('--bouncy', bouncy.easing);
 root.setProperty('--bouncy-duration', `${bouncy.duration}ms`);
+root.setProperty('--settle', settle);
 root.setProperty('--snappy', snappy.easing);
 root.setProperty('--snappy-duration', `${snappy.duration}ms`);
 
