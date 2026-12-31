@@ -107,6 +107,28 @@ header {
   font-size: 12px;
   color: var(--warn);
 }
+/* a newer version waits for the next launch */
+.menu-button {
+  position: relative;
+}
+.menu-button i {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.menu-badge {
+  margin-left: auto;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--ok);
+}
 .spacer {
   flex: 1;
 }
@@ -376,6 +398,9 @@ h1 {
   min-height: 34px;
 }
 .faces button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 0;
   padding: 0 12px;
   min-height: 30px;
@@ -387,10 +412,34 @@ h1 {
     background 0.2s,
     color 0.2s;
 }
-.face-count {
-  margin-left: 3px;
+/* how many, beside what it counts */
+.count {
+  padding: 1px 6px;
+  font-size: 12px;
+  line-height: 1.4;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+/* one figure each, told by its icon */
+.facts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.facts svg,
+.missing svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.facts svg {
+  opacity: 0.75;
 }
 .faces button[aria-pressed="true"] {
   color: var(--accent-text);
@@ -423,8 +472,29 @@ h1 {
 .reasons button[aria-pressed="true"] {
   border-color: currentColor;
 }
-.reasons button[aria-pressed="true"] {
-  font-weight: 600;
+/* before the genres, being none */
+.reasons button.first {
+  order: -1;
+}
+.reasons .count {
+  display: grid;
+  place-items: center;
+}
+.count-face {
+  grid-area: 1 / 1;
+  display: grid;
+  transition: opacity 0.15s;
+}
+.count-face.clear,
+.clears .count-face {
+  opacity: 0;
+}
+.clears .count-face.clear {
+  opacity: 1;
+}
+.count.clears {
+  color: var(--accent-text);
+  background: var(--accent);
 }
 .tally {
   margin-left: auto;
@@ -476,7 +546,7 @@ h1 {
     width 0.24s var(--settle),
     margin 0.24s var(--settle);
 }
-.spine > span {
+.spine-title {
   max-height: calc(var(--height) - var(--shorter) - var(--stickers));
   overflow: hidden;
   text-overflow: ellipsis;
@@ -514,6 +584,21 @@ h1 {
   height: 9px;
   background: var(--sticker);
   box-shadow: 0 1px rgba(0, 0, 0, 0.25);
+}
+/* round, where the yellow ones would be */
+.new-sticker {
+  position: absolute;
+  left: 50%;
+  bottom: 33px;
+  translate: -50%;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #170d12;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #170d12;
 }
 .more-spines {
   flex: none;
@@ -675,6 +760,39 @@ h3 {
   align-items: baseline;
   gap: 0 14px;
 }
+mark {
+  background: var(--sticker);
+  color: #170d12;
+  padding: 1px 8px;
+}
+.missing {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.missing mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.new-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: center;
+  padding: 1px 8px 1px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+}
+.new-badge svg,
+.new-sticker svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
 .record-title h2 {
   user-select: text;
   -webkit-user-select: text;
@@ -686,15 +804,6 @@ h3 {
 }
 .record-title .copy.copied {
   color: var(--ok);
-}
-mark {
-  background: var(--sticker);
-  color: #170d12;
-  padding: 1px 8px;
-}
-
-.tracks th::first-letter {
-  text-transform: uppercase;
 }
 
 /* what is playing, always there */
@@ -747,6 +856,7 @@ mark {
 .button svg,
 .link svg,
 .reasons svg,
+.faces svg,
 .menu button svg {
   width: 16px;
   height: 16px;
@@ -1104,6 +1214,9 @@ th {
 
 /* a narrow window : icons do without their words, still told by their title */
 @media (max-width: 600px) {
+  .tally .facts > span:nth-child(n + 4) {
+    display: none;
+  }
   .if-room {
     position: absolute;
     clip-path: inset(50%);

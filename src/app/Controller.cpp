@@ -574,7 +574,7 @@ void Controller::_onUpdateChecked(const UpdateChecker::CheckResults& results) {
 
     // update downloaded : if declined, it is applied on next launch anyway
     const auto accepted = _shell.ask(
-        i18n::tr("Update Available"),
+        i18n::tr("Update available"),
         i18n::format(
             i18n::tr("%1 %2 is ready to be installed. Would you like to restart %1 now to install it ?"), { APP_NAME, results.version }
         ),

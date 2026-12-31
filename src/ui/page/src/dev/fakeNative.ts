@@ -3,7 +3,7 @@
 
 // Stand-in for the application, to work on the page in a browser (bun run dev) : plays the workers' messages.
 // The address chooses what happens : ?library=perfect, none, huge or fixed (fewer albums at each check), ?fail=reading or sending,
-// ?slow, ?loggedout, ?checked (by an earlier launch)
+// ?slow, ?loggedout, ?update (ready), ?checked (by an earlier launch)
 import type { Native } from '../native';
 import type { LibraryStep, LogMessage, NativeEvent, NativeState, Shout, Tab, TracksReport } from '../state';
 import { sampleExport, sampleReport } from './sampleLibrary';
@@ -93,7 +93,7 @@ export function fakeNative(): Native {
     library: wanted.has('checked') ? { ...read(false), checkedAt: Date.now() - 9 * 86_400_000 } : null,
     libraryRun: { step: null, failedStep: null, failure: '' },
     searchingUpdates: false,
-    updateResult: null,
+    updateResult: wanted.has('update') ? { kind: 'ready', version: '9.9.9', error: '' } : null,
     login: { waiting: false, url: '', error: '' },
   };
 

@@ -10,14 +10,20 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  CircleCheck,
+  Clock,
+  CloudCheck,
   Copy,
   Disc3,
   Hash,
   type IconNode,
+  ListMusic,
+  Star,
   Tag,
   TriangleAlert,
   Type,
   UserRound,
+  Wrench,
   X,
 } from 'lucide';
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from 'solid-js';
@@ -32,6 +38,7 @@ import {
   countGenres,
   countMissing,
   genreOf,
+  isNewSince,
   lastAddedFirst,
   type Shelved,
   spineWidth,
@@ -46,7 +53,7 @@ import { Swap } from './Swap';
 // at once : more would be too slow to show
 const spinesByBatch = 300;
 // the others are seen by going through the shelf
-const mainGenres = 5;
+const mainGenres = 4;
 // enough for a wide window
 const plainSleeves = Array.from({ length: 110 }, (_, index) => index);
 // for an album to go, as in style.css
@@ -89,6 +96,12 @@ const icons: Record<string, IconNode> = {
   Genre: Tag,
   'Date Added': CalendarPlus,
 };
+// among the genres, which are never written so
+const lately = '+';
+const latelyMs = 30 * 86_400_000;
+
+// a label of its own, rather than within a sentence
+const asLabel = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1);
 const nameOf = (column: string) => {
   const name = names[column];
   return name ? t(name) : column;
@@ -137,7 +150,17 @@ export function Shelf(props: {
   // the albums are known a little after their count
   const kind = createMemo(() => (report().length > 0 ? 'albums' : 'unchecked'));
   const albums = createMemo(() => (isReady() ? lastAddedFirst(toAlbums(report())) : toAlbums(report())));
-  const reasons = createMemo(() => (isReady() ? countGenres(report()).slice(0, mainGenres) : countMissing(report())));
+  // told apart only when most of the library is older
+  const added = createMemo(() => {
+    const since = new Date((props.library?.checkedAt ?? 0) - latelyMs).toISOString();
+    const recent = isReady() ? albums().filter(album => isNewSince(album, since)) : [];
+    return new Map((recent.length <= albums().length / 2 ? recent : []).map(album => [album.key, album.tracks.length]));
+  });
+  const reasons = createMemo<[string, number][]>(() => {
+    if (!isReady()) return countMissing(report());
+    const tracks = [...added().values()].reduce((sum, count) => sum + count, 0);
+    return [...(tracks > 0 ? [[lately, tracks] as [string, number]] : []), ...countGenres(report()).slice(0, mainGenres)];
+  });
   const number = createMemo(() => new Intl.NumberFormat(props.language));
 
   // as the user chose : what a new check no longer has is ignored
@@ -148,6 +171,7 @@ export function Shelf(props: {
   const fits = (album: Album) => {
     const wanted = reason();
     if (wanted === null) return true;
+    if (wanted === lately) return added().has(album.key);
     return isReady() ? album.tracks.some(track => genreOf(track) === wanted) : album.missing.includes(wanted);
   };
 
@@ -174,27 +198,42 @@ export function Shelf(props: {
   });
 
   const dateOf = (time: number | string) => new Intl.DateTimeFormat(props.language, { dateStyle: 'medium' }).format(new Date(time));
+  const tracksOf = (album: Album) => (album.tracks.length === 1 ? t('1 track') : t('%1 tracks', number().format(album.tracks.length)));
   const summary = (album: Album) => {
-    if (album.missing.length === 0) {
-      const tracks = album.tracks.length === 1 ? t('1 track') : t('%1 tracks', number().format(album.tracks.length));
-      const added = addedAt(album);
-      return [tracks, yearsOf(album.tracks), added && t('added on %1', dateOf(added))].filter(Boolean).join(' · ');
-    }
+    if (album.missing.length === 0) return [album.artist, tracksOf(album), added().has(album.key) && t('New')].filter(Boolean).join(', ');
     const missing = new Intl.ListFormat(props.language).format(album.missing.map(nameOf));
     return album.tracks.length === 1
       ? t('1 track, missing: %1', missing)
       : t('%1 tracks, missing: %2', number().format(album.tracks.length), missing);
   };
 
-  const tally = () => {
+  const factsOf = (album: Album): Fact[] => {
+    const facts: Fact[] = [
+      { icon: UserRound, text: album.artist },
+      { icon: ListMusic, text: tracksOf(album) },
+    ];
+    if (album.missing.length > 0) return facts;
+    const date = addedAt(album);
+    return [
+      ...facts,
+      { icon: CalendarDays, text: yearsOf(album.tracks) },
+      { icon: CalendarPlus, text: date && t('Added on %1', dateOf(date)) },
+    ];
+  };
+
+  const tally = (): Fact[] => {
+    if (kind() !== 'albums') return [{ icon: Clock, text: checked() }];
     const all = number().format(albums().length);
-    if (reason()) return t('%1 of %2 albums', number().format(matching().length), all);
-    const count = albums().length === 1 ? t('1 album') : t('%1 albums', all);
-    if (!isReady()) return count;
-    const artists = new Set(albums().map(album => album.artist)).size;
-    return [count, artists === 1 ? t('1 artist') : t('%1 artists', number().format(artists)), yearsOf(report())]
-      .filter(Boolean)
-      .join(' · ');
+    const single = albums().length === 1 ? t('1 album') : t('%1 albums', all);
+    const facts: Fact[] = [{ icon: Disc3, text: reason() ? t('%1 of %2 albums', number().format(matching().length), all) : single }];
+    if (isReady() && !reason()) {
+      const artists = new Set(albums().map(album => album.artist)).size;
+      facts.push({ icon: UserRound, text: artists === 1 ? t('1 artist') : t('%1 artists', number().format(artists)) });
+      facts.push({ icon: CalendarDays, text: yearsOf(report()) });
+    }
+    // when it was goes without saying, unless it is from another time
+    if (!isToday() || props.outdated) facts.push({ icon: Clock, text: checked() });
+    return facts;
   };
   const isToday = () => new Date(props.library?.checkedAt ?? 0).toDateString() === new Date().toDateString();
   const checked = () => {
@@ -320,12 +359,14 @@ export function Shelf(props: {
             <div class="faces">
               <Show when={hasBothFaces()}>
                 <FaceButton
+                  icon={Wrench}
                   label={t('To fix')}
                   count={number().format(library().leftOut)}
                   shown={!isReady()}
                   onShow={() => chooseFace('incomplete')}
                 />
                 <FaceButton
+                  icon={library().sent ? CloudCheck : CircleCheck}
                   label={library().sent ? t('Online') : t('Ready')}
                   count={number().format(library().tracks)}
                   shown={isReady()}
@@ -333,26 +374,34 @@ export function Shelf(props: {
                 />
               </Show>
               <span class="tally" title={checked()}>
-                {/* when it was goes without saying, unless it is from another time */}
-                {kind() !== 'albums' ? checked() : isToday() && !props.outdated ? tally() : `${tally()} · ${checked()}`}
+                <Facts facts={tally()} />
               </span>
             </div>
           )}
         </Show>
         <div class="reasons">
           <Show when={reasons().length > 0}>
-            <span>{isReady() ? t('Genres') : t('Missing')}</span>
+            <span class="reasons-title">{isReady() ? t('Genres') : t('Missing')}</span>
           </Show>
           <For each={reasons()} keyed={([column]) => column}>
             {entry => (
-              <button type="button" aria-pressed={reason() === entry()[0] ? 'true' : 'false'} onClick={() => chooseReason(entry()[0])}>
-                <Show when={!isReady()}>
-                  <Icon icon={icons[entry()[0]] ?? TriangleAlert} />
+              <button
+                type="button"
+                class={{ first: entry()[0] === lately }}
+                aria-pressed={reason() === entry()[0] ? 'true' : 'false'}
+                onClick={() => chooseReason(entry()[0])}
+              >
+                <Show when={!isReady() || entry()[0] === lately}>
+                  <Icon icon={isReady() ? Star : (icons[entry()[0]] ?? TriangleAlert)} />
                 </Show>
-                {`${isReady() ? entry()[0] : nameOf(entry()[0])} ${number().format(entry()[1])}`}
-                <Show when={reason() === entry()[0]}>
-                  <Icon icon={X} />
-                </Show>
+                {entry()[0] === lately ? t('Added lately') : isReady() ? entry()[0] : asLabel(nameOf(entry()[0]))}
+                {/* to leave it : over the count, for the row to stay as it is */}
+                <span class={['count', { clears: reason() === entry()[0] }]}>
+                  <span class="count-face">{number().format(entry()[1])}</span>
+                  <span class="count-face clear">
+                    <Icon icon={X} />
+                  </span>
+                </span>
               </button>
             )}
           </For>
@@ -381,6 +430,7 @@ export function Shelf(props: {
                         .filter(({ leaving }) => !leaving).length
                     }
                     fits={fits(spine().album)}
+                    isNew={added().has(spine().album.key)}
                     pulled={spine().album.key === selected()?.key}
                     label={`${titleOf(spine().album)}, ${summary(spine().album)}`}
                     onPull={() => setChosenKey(spine().album.key)}
@@ -436,10 +486,26 @@ export function Shelf(props: {
                 <Show when={album().title}>
                   <CopyTitle title={album().title} />
                 </Show>
-                <span>
-                  {album().artist ? `${t('by %1', album().artist)} · ` : ''}
-                  {summary(album())}
-                </span>
+                <Show when={added().has(album().key)}>
+                  <span class="new-badge">
+                    <Icon icon={Star} />
+                    {t('New')}
+                  </span>
+                </Show>
+                <Facts facts={factsOf(album())} />
+                <Show when={album().missing.length > 0}>
+                  <span class="missing">
+                    {t('Missing')}
+                    <For each={album().missing}>
+                      {column => (
+                        <mark>
+                          <Icon icon={icons[column] ?? TriangleAlert} />
+                          {asLabel(nameOf(column))}
+                        </mark>
+                      )}
+                    </For>
+                  </span>
+                </Show>
               </div>
               <Tracks album={album()} columns={shownColumns[face()]} />
             </>
@@ -450,15 +516,45 @@ export function Shelf(props: {
   );
 }
 
-function FaceButton(props: { label: string; count: string; shown: boolean; onShow: () => void }) {
+interface Fact {
+  icon: IconNode;
+  text: string; // empty when not known
+}
+
+function Facts(props: { facts: Fact[] }) {
+  return (
+    <span class="facts">
+      <For each={props.facts.filter(fact => fact.text)} keyed={fact => fact.icon}>
+        {fact => (
+          <span>
+            <Icon icon={fact().icon} />
+            {fact().text}
+          </span>
+        )}
+      </For>
+    </span>
+  );
+}
+
+function FaceButton(props: { icon: IconNode; label: string; count: string; shown: boolean; onShow: () => void }) {
   return (
     <button type="button" aria-pressed={props.shown ? 'true' : 'false'} onClick={() => props.onShow()}>
-      {props.label} <span class="face-count">{props.count}</span>
+      <Icon icon={props.icon} />
+      {props.label}
+      <span class="count">{props.count}</span>
     </button>
   );
 }
 
-function Spine(props: { spine: Shelved; order: number; fits: boolean; pulled: boolean; label: string; onPull: () => void }) {
+function Spine(props: {
+  spine: Shelved;
+  order: number;
+  fits: boolean;
+  isNew: boolean;
+  pulled: boolean;
+  label: string;
+  onPull: () => void;
+}) {
   const album = () => props.spine.album;
   const looks = createMemo(() => looksOf(album().key));
   const sleeve = () => sleeves[looks() % sleeves.length] ?? sleeves[0];
@@ -485,7 +581,7 @@ function Spine(props: { spine: Shelved; order: number; fits: boolean; pulled: bo
       style={{
         '--width': `${spineWidth(album().tracks.length)}px`,
         '--height': `${spineHeight(looks())}px`,
-        '--stickers': `${stickerBottom(looks(), album().missing.length) + 10}px`,
+        '--stickers': `${stickerBottom(looks(), album().missing.length) + (props.isNew ? 32 : 10)}px`,
         '--sleeve': sleeve()[0],
         '--lettering': sleeve()[1],
       }}
@@ -493,8 +589,13 @@ function Spine(props: { spine: Shelved; order: number; fits: boolean; pulled: bo
       ref={spine}
     >
       {/* above the stickers */}
-      <span>{titleOf(album())}</span>
+      <span class="spine-title">{titleOf(album())}</span>
       <For each={album().missing}>{(_, sticker) => <b style={{ bottom: `${stickerBottom(looks(), sticker())}px` }} />}</For>
+      <Show when={props.isNew}>
+        <span class="new-sticker">
+          <Icon icon={Star} />
+        </span>
+      </Show>
     </button>
   );
 }
@@ -554,7 +655,7 @@ function Tracks(props: { album: Album; columns: string[] }) {
       <table>
         <thead>
           <tr>
-            <For each={props.columns}>{column => <th>{column === 'Track Number' ? t('No.') : nameOf(column)}</th>}</For>
+            <For each={props.columns}>{column => <th>{column === 'Track Number' ? t('No.') : asLabel(nameOf(column))}</th>}</For>
           </tr>
         </thead>
         <tbody>
@@ -565,9 +666,9 @@ function Tracks(props: { album: Album; columns: string[] }) {
                   {column => (
                     <Show
                       when={track[column]}
-                      fallback={<td>{/* it is not needed */ column === 'Artist' ? '' : <mark>{t('blank')}</mark>}</td>}
+                      fallback={<td>{/* it is not needed */ column === 'Artist' ? '' : <mark>{t('Blank')}</mark>}</td>}
                     >
-                      {value => <td title={value()}>{value()}</td>}
+                      {value => <td title={value()}>{column === 'Genre' ? genreOf(track) : value()}</td>}
                     </Show>
                   )}
                 </For>

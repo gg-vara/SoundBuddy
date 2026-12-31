@@ -85,10 +85,21 @@ function Menu(props: { view: View }) {
     return `${app.name} ${app.version}${searching}`;
   };
 
+  const updateReady = () => data().updateResult?.kind === 'ready';
+
   return (
     <>
-      <button type="button" class="icon-button menu-button" title={t('More')} popovertarget="menu" aria-haspopup="menu">
+      <button
+        type="button"
+        class="icon-button menu-button"
+        title={updateReady() ? `${t('More')} (${t('Update ready')})` : t('More')}
+        popovertarget="menu"
+        aria-haspopup="menu"
+      >
         <Icon icon={Ellipsis} />
+        <Show when={updateReady()}>
+          <i />
+        </Show>
       </button>
       <div
         id="menu"
@@ -114,6 +125,9 @@ function Menu(props: { view: View }) {
         <button type="button" role="menuitem" onClick={() => props.view.send({ type: 'ui.openPanel', panel: 'about' })}>
           <Icon icon={Info} />
           {t('About %1', data().app.name)}
+          <Show when={updateReady()}>
+            <span class="menu-badge">{t('Update ready')}</span>
+          </Show>
         </button>
         <div class="menu-note">{version()}</div>
         <hr />

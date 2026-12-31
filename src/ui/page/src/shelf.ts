@@ -74,6 +74,9 @@ export const addedAt = (album: Album) =>
     .sort()
     .at(-1) ?? '';
 
+// "since" is an ISO date too
+export const isNewSince = (album: Album, since: string) => addedAt(album) >= since;
+
 export function lastAddedFirst(albums: readonly Album[]): Album[] {
   const dates = new Map(albums.map(album => [album.key, addedAt(album)]));
   const dateOf = (album: Album) => dates.get(album.key) ?? '';
