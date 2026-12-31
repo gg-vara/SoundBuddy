@@ -207,7 +207,6 @@ std::string Controller::_state(yyjson_val* translationKeys) {
             .name = APP_NAME,
             .version = APP_CURRENT_VERSION,
             .platformName = DEST_PLATFORM_PRODUCT_NAME,
-            .musicApp = std::string { platform::musicAppName() },
             .language = std::string { i18n::languageCode() },
             .debug = isDebugBuild,
             .system = std::format("{} ({})", systemName, architecture),
@@ -216,6 +215,8 @@ std::string Controller::_state(yyjson_val* translationKeys) {
             .dataFolder = platform::toUtf8(platform::dataDirectory()),
         },
         .translations = {},
+        // the only one for now : read by FeederThread, watched by ShoutWatcher
+        .sources = { { .id = "itunes", .name = std::string { platform::musicAppName() }, .library = true, .listening = true } },
         .status = _status,
         .shout = _shoutTab.shown,
         .feeder = _feederTab.shown,

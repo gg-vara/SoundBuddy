@@ -7,10 +7,11 @@ import { createEffect, createMemo, onSettled, Show } from 'solid-js';
 import { animate, resize, settle } from '../animations';
 import { t } from '../i18n';
 import { regionState } from '../machine';
-import type { LibraryStep } from '../state';
+import { type LibraryStep, sourceFor } from '../state';
 import { loaded, type View } from '../view';
 import { Icon } from './Icon';
 import { Shelf } from './Shelf';
+import { Sources } from './Sources';
 import { Swap } from './Swap';
 
 interface Said {
@@ -53,7 +54,7 @@ export function Library(props: { view: View }) {
     }
     if (!read) {
       return {
-        headline: t("Let's see what's in your %1", app.musicApp),
+        headline: t("Let's see what's in your %1", sourceFor(data(), 'library')),
         details: t('Checking stays on this computer. Nothing is sent.'),
         failed: false,
       };
@@ -74,11 +75,11 @@ export function Library(props: { view: View }) {
         ? t('1 incomplete track stayed on this computer.')
         : t('%1 incomplete tracks stayed on this computer.', count(leftOut));
     }
-    if (tracks === 0) return t('Fix them in %1, then check again.', data().app.musicApp);
-    const { canOpenPlatform, app } = data();
-    return canOpenPlatform
-      ? t('Fix them in %1, or send the other %2 now.', app.musicApp, count(tracks))
-      : t('Fix them in %1, or log in to send the other %2.', app.musicApp, count(tracks));
+    if (tracks === 0) return t('Fix them in %1, then check again.', sourceFor(data(), 'library'));
+    const source = sourceFor(data(), 'library');
+    return data().canOpenPlatform
+      ? t('Fix them in %1, or send the other %2 now.', source, count(tracks))
+      : t('Fix them in %1, or log in to send the other %2.', source, count(tracks));
   };
 
   // until a run is worth telling, what was said stands : its result may come right away
@@ -158,6 +159,7 @@ export function Library(props: { view: View }) {
           </div>
         </div>
         <div class="below" ref={below}>
+          <Sources view={props.view} />
           <Shelf
             report={props.view.snapshot().context.report}
             exported={props.view.snapshot().context.exported}

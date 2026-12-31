@@ -51,13 +51,20 @@ export interface AppInfo {
   name: string;
   version: string;
   platformName: string;
-  musicApp: string;
   language: string;
   debug: boolean;
   system: string;
   copyright: string;
   repositoryUrl: string;
   dataFolder: string;
+}
+
+// where music comes from, and what for
+export interface Source {
+  id: string;
+  name: string;
+  library: boolean; // its library is sent to the platform
+  listening: boolean; // what it plays is shared
 }
 
 // how the latest check for updates ended
@@ -91,6 +98,7 @@ export interface LibraryRun {
 export interface NativeState {
   app: AppInfo;
   translations: Record<string, string>;
+  sources: Source[];
   status: Status;
   tabs: Record<Tab, { running: boolean; log: LogMessage[] }>;
   nowPlaying: Shout | null;
@@ -122,6 +130,7 @@ export const maxLogEntries = 100;
 export interface PageData {
   app: AppInfo;
   translations: Record<string, string>;
+  sources: Source[];
   status: Status;
   logs: Record<Tab, LogMessage[]>;
   running: Record<Tab, boolean>;
@@ -140,6 +149,7 @@ export function fromNativeState(state: NativeState): PageData {
   return {
     app: state.app,
     translations: state.translations,
+    sources: state.sources,
     status: state.status,
     logs: { shout: state.tabs.shout.log, feeder: state.tabs.feeder.log },
     running: { shout: state.tabs.shout.running, feeder: state.tabs.feeder.running },
@@ -195,6 +205,9 @@ export function applyEvent(data: PageData, event: NativeEvent): PageData {
       return { ...data, requestedPanel: event.panel };
   }
 }
+
+// name of the source used for this
+export const sourceFor = (data: PageData, role: 'library' | 'listening') => data.sources.find(source => source[role])?.name ?? '';
 
 // a track is playing, or paused
 export function isTrack(shout: Shout | null): shout is Shout & { name: string } {

@@ -393,6 +393,53 @@ h1 {
   display: flex;
   flex-direction: column;
 }
+.sources {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+  padding: 4px 24px;
+  font-size: 13px;
+  background: var(--surface-2);
+}
+.sources-title {
+  margin: 0;
+  font: inherit;
+  color: var(--muted);
+}
+.sources ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sources li,
+.source-name,
+.source-role {
+  display: flex;
+  align-items: center;
+}
+.sources li {
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+.source-name,
+.source-role {
+  gap: 5px;
+}
+.source-name {
+  font-weight: 600;
+}
+.count.live {
+  color: var(--bg);
+  background: var(--ok);
+}
+.count.failed {
+  color: var(--issue);
+}
 .wall {
   flex: none;
   position: relative;
@@ -845,6 +892,12 @@ mark {
   margin-left: 6px;
   color: #cdb6be;
 }
+.via {
+  flex: none;
+  padding: 1px 7px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.14);
+}
 .now button:focus-visible {
   outline-color: var(--sticker);
 }
@@ -867,6 +920,7 @@ mark {
 .link svg,
 .reasons svg,
 .faces svg,
+.sources svg,
 .language svg,
 .menu button svg {
   width: 16px;

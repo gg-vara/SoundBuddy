@@ -225,7 +225,6 @@ std::string state(const State& state) {
     addString(doc, app, "name", state.app.name);
     addString(doc, app, "version", state.app.version);
     addString(doc, app, "platformName", state.app.platformName);
-    addString(doc, app, "musicApp", state.app.musicApp);
     addString(doc, app, "language", state.app.language);
     yyjson_mut_obj_add_bool(doc, app, "debug", state.app.debug);
     addString(doc, app, "system", state.app.system);
@@ -239,6 +238,15 @@ std::string state(const State& state) {
             translations, yyjson_mut_strncpy(doc, source.data(), source.size()),
             yyjson_mut_strncpy(doc, translation.data(), translation.size())
         );
+    }
+
+    auto* const sources = yyjson_mut_obj_add_arr(doc, root, "sources");
+    for (const auto& source : state.sources) {
+        auto* const value = yyjson_mut_arr_add_obj(doc, sources);
+        addString(doc, value, "id", source.id);
+        addString(doc, value, "name", source.name);
+        yyjson_mut_obj_add_bool(doc, value, "library", source.library);
+        yyjson_mut_obj_add_bool(doc, value, "listening", source.listening);
     }
 
     yyjson_mut_obj_add_val(doc, root, "status", statusValue(doc, state.status));

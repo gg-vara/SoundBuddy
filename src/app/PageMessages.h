@@ -90,13 +90,20 @@ struct AppInfo {
     std::string name;
     std::string version;
     std::string platformName;
-    std::string musicApp;
     std::string language;
     bool debug = false;
     std::string system;
     std::string copyright;
     std::string repositoryUrl;
     std::string dataFolder;
+};
+
+// where music comes from, and what for
+struct Source {
+    std::string id;
+    std::string name;
+    bool library = false;    // its library is sent to the platform
+    bool listening = false;  // what it plays is shared
 };
 
 // how the latest check for updates ended
@@ -146,6 +153,7 @@ struct TabState {
 struct State {
     AppInfo app;
     std::vector<std::pair<std::string, std::string>> translations;  // source text, translation
+    std::vector<Source> sources;
     heartbeat::Status status;
     TabState shout;
     TabState feeder;

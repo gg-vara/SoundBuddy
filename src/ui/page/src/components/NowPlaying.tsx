@@ -3,11 +3,11 @@
 
 // What the music app plays, always at the bottom of the window : a new title springs in, the position goes on while playing
 import { CircleStop, Music, Radio } from 'lucide';
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { animate, settle } from '../animations';
 import { t } from '../i18n';
 import { regionState } from '../machine';
-import { isTrack, trackProgress } from '../state';
+import { isTrack, sourceFor, trackProgress } from '../state';
 import { loaded, type View } from '../view';
 import { Icon } from './Icon';
 
@@ -80,6 +80,9 @@ export function NowPlaying(props: { view: View }) {
       <div class="meta" ref={meta}>
         <strong>{title()}</strong> <span class="details">{details()}</span>
       </div>
+      <Show when={isTrack(shout())}>
+        <span class="via">{t('Via %1', sourceFor(data(), 'listening'))}</span>
+      </Show>
       <button
         type="button"
         class="link"
