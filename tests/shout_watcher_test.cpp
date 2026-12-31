@@ -17,6 +17,7 @@
 #endif
 
 #include "Check.h"
+#include "src/i18n/Translations.h"
 #include "src/workers/base/Message.h"
 #include "src/workers/shout/ShoutWatcher.h"
 
@@ -40,6 +41,9 @@ int main() {
     std::printf("  SKIP  the macOS watcher queries Music right away\n");
     return check::summary();
 #endif
+
+    // the message below is read in English, whatever the language of the system
+    i18n::setLanguage(i18n::Language::English);
 
     std::mutex mutex;
     std::vector<workers::Message> messages;
