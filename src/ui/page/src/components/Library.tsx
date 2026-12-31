@@ -168,6 +168,7 @@ export function Library(props: { view: View }) {
             working={telling()}
             outdated={said().failed && data().libraryRun.failedStep === 'reading'}
             language={data().app.language}
+            source={sourceFor(data(), 'library')}
           />
         </div>
       </div>

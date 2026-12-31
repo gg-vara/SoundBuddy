@@ -133,6 +133,7 @@ export function Shelf(props: {
   working: boolean;
   outdated: boolean;
   language: string;
+  source: string; // of the library, where it is fixed
   onShowExported: () => void;
 }) {
   // what is to be done first, unless there is nothing to do
@@ -487,8 +488,8 @@ export function Shelf(props: {
             <>
               <div class="record-title">
                 <h2>{titleOf(album())}</h2>
-                <Show when={album().title}>
-                  <CopyTitle title={album().title} />
+                <Show when={!isReady() && album().title}>
+                  <CopyTitle title={album().title} source={props.source} />
                 </Show>
                 <Show when={added().has(album().key)}>
                   <span class="new-badge">
@@ -633,7 +634,8 @@ function PlainRow(props: { offset: number }) {
 }
 
 // to look for it in the music app
-function CopyTitle(props: { title: string }) {
+// what is missing is fixed in the source : its search takes the title
+function CopyTitle(props: { title: string; source: string }) {
   const [copied, setCopied] = createSignal(false);
   createEffect(copied, isCopied => {
     if (!isCopied) return;
@@ -652,7 +654,7 @@ function CopyTitle(props: { title: string }) {
     >
       <Icon icon={copied() ? Check : Copy} />
       <span class="if-room">
-        <Swap text={copied() ? t('Copied') : t('Copy the album title')} />
+        <Swap text={copied() ? t('Title copied') : t('Copy to look it up in %1', props.source)} named />
       </span>
     </button>
   );
