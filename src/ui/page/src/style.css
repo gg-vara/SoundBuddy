@@ -922,6 +922,8 @@ mark {
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
+  /* seen without a track too : it tells the bar from the page, as dark as it is in a dark theme */
+  background: #7a3b57;
 }
 .progress > div {
   height: 100%;
