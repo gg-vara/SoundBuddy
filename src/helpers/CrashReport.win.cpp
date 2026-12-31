@@ -45,6 +45,9 @@ constexpr std::wstring_view newReportSuffix = L".new.txt";
 // a report, written in a buffer of its own : a crash may come from a corrupted heap
 class Report {
  public:
+    // as it is : not a format, which could only be a literal along with what it formats
+    void add(const char* text) { add("%s", text); }
+
     template <typename... Args>
     void add(const char* format, Args... args) {
         if (_length + 1 >= _text.size()) return;
