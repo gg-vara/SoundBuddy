@@ -99,6 +99,13 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* within the text : it stays by the first word of a title on several lines */
+h2 svg {
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
 
 /* header */
 

@@ -487,7 +487,10 @@ export function Shelf(props: {
           {album => (
             <>
               <div class="record-title">
-                <h2>{titleOf(album())}</h2>
+                <h2>
+                  <Icon icon={Disc3} />
+                  {titleOf(album())}
+                </h2>
                 <Show when={!isReady() && album().title}>
                   <CopyTitle title={album().title} source={props.source} />
                 </Show>
