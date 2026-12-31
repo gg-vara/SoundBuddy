@@ -26,6 +26,7 @@
 #include "src/helpers/CrashReport.h"
 #include "src/helpers/Json.h"
 #include "src/helpers/Platform.h"
+#include "src/helpers/Timestamps.h"
 #include "src/logs/Logs.h"
 #include "src/workers/shout/ShoutPayload.h"
 
@@ -101,6 +102,7 @@ ShoutPayload payloadOf(yyjson_val* root) {
         .genre = text("genre"),
         .skippedDate = text("skippedDate"),
         .playedDate = text("playedDate"),
+        .readAt = text("readAt"),
     };
 }
 
@@ -129,16 +131,17 @@ ShoutPayload payloadOf(const iTunesCOMClient::Snapshot& snapshot) {
 
     return ShoutPayload {
         .playing = snapshot.playing,
-        .positionMs = snapshot.positionMS,
+        .positionMs = snapshot.position.positionMs,
         .duration = track.duration,
         .year = track.year,
-        .fileLocation = platform::narrow(track.location),
+        .fileLocation = platform::narrow(snapshot.position.location),
         .name = platform::narrow(track.name),
         .album = platform::narrow(track.album),
         .artist = platform::narrow(track.artist),
         .genre = platform::narrow(track.genre),
         .skippedDate = platform::narrow(track.skippedDate),
         .playedDate = platform::narrow(track.playedDate),
+        .readAt = timestamps::utcISO(snapshot.position.readAt),
     };
 }
 
@@ -179,6 +182,7 @@ std::string payloadLine(const ShoutPayload& payload) {
     text("genre", payload.genre);
     text("skippedDate", payload.skippedDate);
     text("playedDate", payload.playedDate);
+    text("readAt", payload.readAt);
 
     return json::write(doc);
 }

@@ -6,6 +6,7 @@
 #include <yyjson.h>
 
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "src/helpers/Hash.h"
@@ -23,7 +24,9 @@ void addString(yyjson_mut_doc* doc, yyjson_mut_val* object, const char* key, con
 
 std::string ShoutPayload::hasChangedHash() const {
     return std::to_string(static_cast<int>(playing)) + name + album + artist + std::to_string(positionMs) +
-           (playedDate >= skippedDate ? playedDate : skippedDate);
+           (playedDate >= skippedDate ? playedDate : skippedDate) +
+           // still at the same position a while later : visitors saw it move on. To the second, as events may come in bursts
+           (playing ? readAt.substr(0, std::string_view { "2011-10-08T07:07:09" }.size()) : std::string {});
 }
 
 std::string ShoutPayload::getFileHash() const {
@@ -45,7 +48,8 @@ ShoutJSONParsingResult ShoutPayload::toJSON() const {
     yyjson_mut_doc_set_root(doc.get(), obj);
 
     // Important ! we should not use local time, only UTC+0 !
-    const auto date = timestamps::utcISO();
+    // From when the position was read, as hashing the file above takes a while
+    const auto date = readAt.empty() ? timestamps::utcISO() : readAt;
     yyjson_mut_obj_add_strncpy(doc.get(), obj, "date", date.data(), date.size());
 
     if (!isEmptyShout) {

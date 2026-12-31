@@ -61,6 +61,21 @@ int main() {
         "change footprint : latest of played / skipped dates"
     );
 
+    // dated from when the position was read, rather than once the file is hashed
+    auto dated = payload;
+    dated.readAt = "2026-03-01T10:00:00.250Z";
+    const auto datedDoc = json::parse(dated.toJSON().json);
+    CHECK(json::string(yyjson_obj_get(json::root(datedDoc), "date")) == dated.readAt, "date of the position");
+
+    auto later = dated;
+    later.readAt = "2026-03-01T10:00:00.900Z";
+    CHECK(later.hasChangedHash() == dated.hasChangedHash(), "same position within the second : no change");
+    later.readAt = "2026-03-01T10:00:03.250Z";
+    CHECK(later.hasChangedHash() != dated.hasChangedHash(), "playing, yet at the same position later : change");
+    dated.playing = false;
+    later.playing = false;
+    CHECK(later.hasChangedHash() == dated.hasChangedHash(), "paused at the same position later : no change");
+
     // only meaningful changes are shouted
     ShoutPayloadConsumer consumer;
     CHECK(consumer.consume(payload).hasMeaningfulChange, "first shout");

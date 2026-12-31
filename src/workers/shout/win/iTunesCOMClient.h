@@ -13,6 +13,8 @@
 #include <string>
 #include <unordered_map>
 
+#include "src/workers/shout/Playhead.h"
+
 // Client of the iTunes COM API, without any framework dependency.
 // Properties are accessed by name through IDispatch (late binding), and events are received
 // through the "_IiTunesEvents" connection point.
@@ -32,7 +34,6 @@ class iTunesCOMClient {
         std::wstring album;
         std::wstring artist;
         std::wstring genre;
-        std::wstring location;
         std::wstring playedDate;   // ISO 8601 local time, empty if unknown
         std::wstring skippedDate;  // ISO 8601 local time, empty if unknown
         int duration = 0;          // seconds
@@ -42,14 +43,8 @@ class iTunesCOMClient {
     // everything there is to know about what is played
     struct Snapshot {
         Track track;
-        int positionMS = 0;
+        Playhead::Position position;
         bool playing = false;
-    };
-
-    // cheap subset of a snapshot, to detect jumps within the current track
-    struct PlayingPosition {
-        std::wstring location;  // empty if no current track
-        int positionMS = 0;
     };
 
     // throws std::runtime_error if iTunes cannot be reached
@@ -60,7 +55,8 @@ class iTunesCOMClient {
     void operator=(const iTunesCOMClient&) = delete;
 
     Snapshot snapshot() const;
-    PlayingPosition playingPosition() const;
+    // cheap subset of a snapshot; without location if no current track
+    Playhead::Position playingPosition() const;
 
  private:
     class EventSink;
@@ -84,7 +80,7 @@ class iTunesCOMClient {
 
     Microsoft::WRL::ComPtr<IDispatch> _currentTrack() const;
     static std::wstring _trackLocation(IDispatch* track);
-    int _positionMS() const;
+    Playhead::Position _position() const;
 };
 
 #endif

@@ -18,6 +18,7 @@
 #include <string_view>
 
 #include "src/helpers/Json.h"
+#include "src/helpers/Timestamps.h"
 #include "src/logs/Logs.h"
 #include "src/workers/base/Wait.h"
 
@@ -147,6 +148,7 @@ std::optional<std::string> runScript(std::string_view script, const std::stop_to
 // what the script tells, nothing playing if it tells nothing
 ShoutPayload toPayload(std::string result) {
     ShoutPayload payload {};
+    payload.readAt = timestamps::utcISO();
 
     // the list, in braces, as a JSON array
     while (!result.empty() && (result.back() == '\n' || result.back() == '\r')) result.pop_back();

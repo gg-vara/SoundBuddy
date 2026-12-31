@@ -47,7 +47,13 @@ int main(int argc, char** argv) {
 
     writeLine(
         music_session::payloadLine(
-            ShoutPayload { .playing = true, .positionMs = 1200, .duration = 215, .year = 1977, .name = "Heroes", .artist = "David Bowie" }
+            ShoutPayload { .playing = true,
+                           .positionMs = 1200,
+                           .duration = 215,
+                           .year = 1977,
+                           .name = "Heroes",
+                           .artist = "David Bowie",
+                           .readAt = "2026-03-01T10:00:00.250Z" }
         )
     );
 

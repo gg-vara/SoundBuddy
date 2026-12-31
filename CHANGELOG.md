@@ -2,6 +2,12 @@
 
 Each section becomes the notes of its GitHub release, and of the update that installed copies download (see `cmake/velopack/vpk.cmake`).
 
+## Unreleased
+
+### Fixed
+
+- SoundVitrine shows the right position within the track : on Windows, one iTunes told wrong while changing track is corrected within seconds, and shouts are dated to the millisecond, from when the position was read
+
 ## 0.15.1
 
 > **Unsigned build** : this installer is not code-signed yet. Windows SmartScreen may block it ("Windows protected your PC") : choose **More info**, then **Run anyway**.

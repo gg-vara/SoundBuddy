@@ -24,6 +24,8 @@ struct ShoutPayload {
     std::string genre;
     std::string skippedDate;
     std::string playedDate;
+    // when "positionMs" was read, in UTC (see timestamps::utcISO) : visitors count from it. Empty : when serialized
+    std::string readAt;
 
     /** generates shout data footprint, used to compare shout payloads for changes */
     std::string hasChangedHash() const;

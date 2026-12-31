@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <wrl/client.h>
+#include <chrono>
 #include <cwchar>
 #include <functional>
 #ifdef _WIN32
@@ -14,6 +15,8 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+#include "src/workers/shout/Playhead.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -259,10 +262,15 @@ std::wstring iTunesCOMClient::_trackLocation(IDispatch* track) {
     return toString(&value);
 }
 
-int iTunesCOMClient::_positionMS() const {
+// of the current track, without its location
+Playhead::Position iTunesCOMClient::_position() const {
+    Playhead::Position result;
+
     Variant value;
-    if (FAILED(_appIds.get(_app.Get(), L"PlayerPositionMS", &value))) return 0;
-    return toInt(&value);
+    if (SUCCEEDED(_appIds.get(_app.Get(), L"PlayerPositionMS", &value))) result.positionMs = toInt(&value);
+    result.readAt = std::chrono::system_clock::now();
+
+    return result;
 }
 
 iTunesCOMClient::Snapshot iTunesCOMClient::snapshot() const {
@@ -288,10 +296,11 @@ iTunesCOMClient::Snapshot iTunesCOMClient::snapshot() const {
     read(L"PlayedDate", toISODate, t.playedDate);
     read(L"SkippedDate", toISODate, t.skippedDate);
     read(L"Year", toInt, t.year);
-    t.location = _trackLocation(track.Get());
+    auto location = _trackLocation(track.Get());
 
     // player
-    result.positionMS = _positionMS();
+    result.position = _position();
+    result.position.location = std::move(location);
 
     // ITPlayerState : stopped (0), playing (1), fast forward (2), rewind (3)
     Variant state;
@@ -302,14 +311,12 @@ iTunesCOMClient::Snapshot iTunesCOMClient::snapshot() const {
     return result;
 }
 
-iTunesCOMClient::PlayingPosition iTunesCOMClient::playingPosition() const {
-    PlayingPosition result;
-
+Playhead::Position iTunesCOMClient::playingPosition() const {
     const auto track = _currentTrack();
-    if (!track) return result;
+    if (!track) return {};
 
     // position must be read before the location, otherwise both iTunes and the caller might lock
-    result.positionMS = _positionMS();
+    auto result = _position();
     result.location = _trackLocation(track.Get());
 
     return result;

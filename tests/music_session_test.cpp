@@ -110,6 +110,7 @@ int main(int argc, char** argv) {
             const auto& payload = told.payloads.front();
             CHECK(payload.playing && payload.positionMs == 1200 && payload.duration == 215 && payload.year == 1977, "its numbers");
             CHECK(payload.name == "Heroes" && payload.artist == "David Bowie" && payload.album.empty(), "its texts");
+            CHECK(payload.readAt == "2026-03-01T10:00:00.250Z", "when its position was read");
         }
 
         const auto start = std::chrono::steady_clock::now();

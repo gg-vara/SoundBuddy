@@ -54,6 +54,7 @@ soundbuddy_test(i18n)
 # import of the settings of previous versions, as QSettings stored them : in the registry on Windows, the preferences on macOS
 soundbuddy_test(settings)
 soundbuddy_test(shout)
+soundbuddy_test(playhead)
 soundbuddy_test(sse)
 
 # workers, against unreachable platforms : local closed port, unroutable address

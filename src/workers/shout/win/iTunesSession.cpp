@@ -6,8 +6,6 @@
 
 #include "iTunesSession.h"
 
-#include <cstdlib>
-
 iTunesSession::iTunesSession() :
     _client([this](iTunesCOMClient::Event event) {
         if (event == iTunesCOMClient::Event::AboutToQuit) {
@@ -22,7 +20,7 @@ void iTunesSession::run(const std::stop_token& stop, const OnSnapshot& onSnapsho
     const auto threadId = GetCurrentThreadId();
     const std::stop_callback wakeUp(stop, [threadId] { PostThreadMessageW(threadId, WM_NULL, 0, 0); });
 
-    onSnapshot(_client.snapshot());
+    _tell(onSnapshot);
 
     auto nextPolling = GetTickCount64() + pollingIntervalMs;
 
@@ -30,7 +28,7 @@ void iTunesSession::run(const std::stop_token& stop, const OnSnapshot& onSnapsho
         // events may also be delivered while calling iTunes, so they are checked on every iteration
         if (_playerStateChanged) {
             _playerStateChanged = false;
-            onSnapshot(_client.snapshot());
+            _tell(onSnapshot);
             continue;
         }
 
@@ -45,27 +43,16 @@ void iTunesSession::run(const std::stop_token& stop, const OnSnapshot& onSnapsho
 
         nextPolling = GetTickCount64() + pollingIntervalMs;
 
-        if (_hasJumped()) {
-            onSnapshot(_client.snapshot());
+        if (_playhead.isOff(_client.playingPosition())) {
+            _tell(onSnapshot);
         }
     }
 }
 
-bool iTunesSession::_hasJumped() {
-    const auto position = _client.playingPosition();
-    if (position.location.empty()) return false;
-
-    // another track : positions cannot be compared
-    if (position.location != _lastLocation) {
-        _lastLocation = position.location;
-        _lastPositionMS = position.positionMS;
-        return false;
-    }
-
-    const auto jumped = std::abs(_lastPositionMS - position.positionMS) > jumpThresholdMs;
-    _lastPositionMS = position.positionMS;
-
-    return jumped;
+void iTunesSession::_tell(const OnSnapshot& onSnapshot) {
+    const auto snapshot = _client.snapshot();
+    _playhead.shouted(snapshot.position, snapshot.playing);
+    onSnapshot(snapshot);
 }
 
 void iTunesSession::_dispatchMessages() {

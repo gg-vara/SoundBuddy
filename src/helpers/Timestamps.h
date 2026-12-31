@@ -12,9 +12,9 @@
 // Current date and time, formatted
 namespace timestamps {
 
-// UTC, ISO 8601 as JavaScript reads it : 2011-10-08T07:07:09Z
-inline std::string utcISO() {
-    return std::format("{:%FT%TZ}", std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+// UTC, ISO 8601 as JavaScript reads it : 2011-10-08T07:07:09.042Z
+inline std::string utcISO(std::chrono::system_clock::time_point point = std::chrono::system_clock::now()) {
+    return std::format("{:%FT%TZ}", std::chrono::floor<std::chrono::milliseconds>(point));
 }
 
 namespace detail {
