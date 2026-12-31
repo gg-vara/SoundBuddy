@@ -886,6 +886,9 @@ mark {
 /* what is playing, always there */
 
 .now {
+  --lit: #fff;
+  --aside: #cdb6be;
+  --note: var(--sticker);
   position: relative;
   flex: none;
   display: flex;
@@ -896,10 +899,21 @@ mark {
   color: #fff;
   background: var(--board);
 }
+/* nothing playing : it steps back, all but its button */
+.now.quiet {
+  --lit: #a58b95;
+  --aside: #a58b95;
+  --note: #a58b95;
+}
 .now > svg {
   flex: none;
   margin-right: -10px;
-  color: var(--sticker);
+  color: var(--note);
+  transition: color 0.3s;
+}
+.now strong {
+  color: var(--lit);
+  transition: color 0.3s;
 }
 .now .meta {
   flex: 1;
@@ -910,7 +924,7 @@ mark {
 }
 .now .details {
   margin-left: 6px;
-  color: #cdb6be;
+  color: var(--aside);
 }
 /* of the same width all along : what is around stays in place */
 .now .times {

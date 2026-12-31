@@ -79,7 +79,10 @@ export function NowPlaying(props: { view: View }) {
   );
 
   return (
-    <footer class="now" title={isTrack(shout()) ? `${title()} — ${t(playing() ? 'playing' : 'paused')}` : ''}>
+    <footer
+      class={['now', { quiet: !isTrack(shout()) }]}
+      title={isTrack(shout()) ? `${title()} — ${t(playing() ? 'playing' : 'paused')}` : ''}
+    >
       <div class="progress">
         <div class={{ back: progress().back }} style={{ transform: `scaleX(${progress().position.toFixed(4)})` }} />
       </div>
