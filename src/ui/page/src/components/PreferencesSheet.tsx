@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Preferences : the login, and what starts by itself, applied right away
-import { Languages } from 'lucide';
-import { createMemo } from 'solid-js';
+import { Languages, MonitorPlay, Moon, Radio, Sun } from 'lucide';
+import { createMemo, createSignal, onSettled } from 'solid-js';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { loaded, type View } from '../view';
-import { Icon } from './Icon';
 import { Login, loginStep } from './Login';
+import { Setting } from './Setting';
 import { Sheet } from './Sheet';
 import { Toggle } from './Toggle';
 
@@ -21,6 +21,14 @@ export function PreferencesSheet(props: { view: View }) {
     const name = new Intl.DisplayNames(code, { type: 'language' }).of(code) ?? code;
     return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
   });
+  // the style sheet follows it by itself
+  const darkTheme = matchMedia('(prefers-color-scheme: dark)');
+  const [isDark, setIsDark] = createSignal(darkTheme.matches);
+  onSettled(() => {
+    const onChange = () => setIsDark(darkTheme.matches);
+    darkTheme.addEventListener('change', onChange);
+    return () => darkTheme.removeEventListener('change', onChange);
+  });
   const close = () => props.view.send({ type: 'ui.closePanel' });
 
   return (
@@ -32,12 +40,14 @@ export function PreferencesSheet(props: { view: View }) {
       <fieldset>
         <legend>{t('Automation')}</legend>
         <Toggle
+          icon={MonitorPlay}
           checked={data().settings.runAtStartup}
           onChange={checked => props.view.send({ type: 'ui.command', name: 'setRunAtStartup', argument: checked })}
         >
           {t('Launch %1 at system boot', data().app.name)}
         </Toggle>
         <Toggle
+          icon={Radio}
           checked={data().settings.autoRunShout}
           onChange={checked => props.view.send({ type: 'ui.command', name: 'setAutoRunShout', argument: checked })}
         >
@@ -45,19 +55,14 @@ export function PreferencesSheet(props: { view: View }) {
         </Toggle>
       </fieldset>
       <fieldset>
-        <legend>{t('Language')}</legend>
-        <p class="language">
-          <Icon icon={Languages} />
-          {language()}
-          <span>{t('Follows the language of your system')}</span>
-        </p>
+        <legend>{t('Display')}</legend>
+        <Setting
+          icon={isDark() ? Moon : Sun}
+          title={isDark() ? t('Dark theme') : t('Light theme')}
+          hint={t('Follows the theme of your system')}
+        />
+        <Setting icon={Languages} title={language()} hint={t('Follows the language of your system')} />
       </fieldset>
-      <div class="actions">
-        {/* has the focus at first once logged in, the address being locked : never the button to disconnect */}
-        <button type="button" class="button" autofocus onClick={close}>
-          {t('Close')}
-        </button>
-      </div>
     </Sheet>
   );
 }

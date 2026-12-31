@@ -3,10 +3,14 @@
 
 // On / off switch, controlled : it shows "checked", and asks for the change through "onChange"
 import type { JSX } from '@solidjs/web';
+import type { IconNode } from 'lucide';
+import { Icon } from './Icon';
 
-export function Toggle(props: { checked: boolean; onChange: (checked: boolean) => void; children: JSX.Element }) {
+export function Toggle(props: { icon: IconNode; checked: boolean; onChange: (checked: boolean) => void; children: JSX.Element }) {
   return (
-    <label class="switch">
+    <label class="setting switch">
+      <Icon icon={props.icon} />
+      <span class="setting-text">{props.children}</span>
       <input
         type="checkbox"
         checked={props.checked}
@@ -20,7 +24,6 @@ export function Toggle(props: { checked: boolean; onChange: (checked: boolean) =
       <span class="track">
         <span class="thumb" />
       </span>
-      <span>{props.children}</span>
     </label>
   );
 }

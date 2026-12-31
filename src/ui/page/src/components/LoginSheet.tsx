@@ -20,15 +20,7 @@ export function LoginSheet(props: { view: View }) {
       content={loginStep(props.view)}
       onClose={close}
     >
-      <Login
-        view={props.view}
-        open={open()}
-        aside={
-          <button type="button" class="button" onClick={close}>
-            {t('Close')}
-          </button>
-        }
-      />
+      <Login view={props.view} open={open()} />
     </Sheet>
   );
 }

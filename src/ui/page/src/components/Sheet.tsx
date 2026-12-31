@@ -4,14 +4,20 @@
 // Modal sheet : a native <dialog>, shown by the state machine. The page closes it on Escape or a click on its
 // backdrop, and tells the state machine; focus stays inside while it is open
 import type { JSX } from '@solidjs/web';
+import { X } from 'lucide';
 import { createEffect, createMemo, createUniqueId } from 'solid-js';
 import { resize } from '../animations';
+import { t } from '../i18n';
+import { Icon } from './Icon';
 
-// "content" names what it shows, when it changes while open : its height follows
+// "content" names what it shows, when it changes while open : its height follows.
+// "lead" and "note" stand before and below the title, on a band of the wall
 export function Sheet(props: {
   open: boolean;
   title: string;
   content?: string;
+  lead?: JSX.Element;
+  note?: JSX.Element;
   wide?: boolean;
   onClose: () => void;
   children: JSX.Element;
@@ -51,7 +57,16 @@ export function Sheet(props: {
       }}
     >
       <div class="sheet-content">
-        <h2 id={titleId}>{props.title}</h2>
+        <div class={['sheet-head', { banner: props.lead !== undefined }]}>
+          {props.lead}
+          <div class="sheet-title">
+            <h2 id={titleId}>{props.title}</h2>
+            {props.note}
+          </div>
+          <button type="button" class="icon-button" title={t('Close')} onClick={() => dialog.close()}>
+            <Icon icon={X} />
+          </button>
+        </div>
         {props.children}
       </div>
     </dialog>

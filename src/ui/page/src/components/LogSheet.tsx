@@ -19,11 +19,6 @@ export function LogSheet(props: { view: View }) {
       <Log messages={data().logs.feeder} language={data().app.language} />
       <h3>{t('What I play')}</h3>
       <Log messages={data().logs.shout} language={data().app.language} />
-      <div class="actions">
-        <button type="button" class="button" autofocus onClick={() => props.view.send({ type: 'ui.closePanel' })}>
-          {t('Close')}
-        </button>
-      </div>
     </Sheet>
   );
 }

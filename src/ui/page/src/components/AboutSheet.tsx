@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // What is running, and whether a newer version exists
-import { Code, FolderOpen, RefreshCw } from 'lucide';
-import { createMemo } from 'solid-js';
+import { Code, FolderOpen, Monitor, RefreshCw } from 'lucide';
+import { createMemo, Show } from 'solid-js';
+import appIcon from '../../../../../resources/icons/svg/app.svg?inline';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { loaded, type View } from '../view';
-import { Icon } from './Icon';
+import { Setting } from './Setting';
 import { Sheet } from './Sheet';
 
 export function AboutSheet(props: { view: View }) {
@@ -33,51 +34,50 @@ export function AboutSheet(props: { view: View }) {
     }
   };
 
+  // may break after each folder, rather than anywhere
+  const dataFolder = () => app().dataFolder.replace(/[\\/]/g, '$&\u200b');
+
   const close = () => props.view.send({ type: 'ui.closePanel' });
 
   return (
-    <Sheet open={open()} title={t('About %1', app().name)} onClose={close}>
-      <dl class="about">
-        <dt>{t('Version')}</dt>
-        <dd>{app().version}</dd>
-        <dt>{t('Build')}</dt>
-        <dd>{app().debug ? t('Debug') : t('Production')}</dd>
-        <dt>{t('System')}</dt>
-        <dd>{app().system}</dd>
-        <dt>{t('Data folder')}</dt>
-        <dd>{app().dataFolder}</dd>
-        <dt>{t('License')}</dt>
-        <dd>GPL-3.0-or-later</dd>
-      </dl>
-      <p class="about-note">{app().copyright}</p>
-      <fieldset>
-        <legend>{t('Updates')}</legend>
-        <div class="update-row">
-          <span role="status">{updateStatus()}</span>
+    <Sheet
+      open={open()}
+      title={app().name}
+      lead={<img src={appIcon} alt="" />}
+      note={
+        <p>
+          {`${t('Version')} ${app().version}`}
+          <Show when={app().debug}>
+            <span class="count">{t('Debug')}</span>
+          </Show>
+        </p>
+      }
+      onClose={close}
+    >
+      <div>
+        <Setting icon={RefreshCw} title={t('Updates')} hint={updateStatus()} failed={data().updateResult?.kind === 'failed'}>
           <button
             type="button"
             class="button"
             disabled={data().searchingUpdates}
             onClick={() => props.view.send({ type: 'ui.command', name: 'checkUpdates' })}
           >
-            <Icon icon={RefreshCw} />
-            {t('Check for updates')}
+            {t('Check')}
           </button>
-        </div>
-      </fieldset>
-      <div class="actions">
-        <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'openRepository' })}>
-          <Icon icon={Code} />
-          {t('Source code')}
-        </button>
-        <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'openDataFolder' })}>
-          <Icon icon={FolderOpen} />
-          {t('Access upload data folder')}
-        </button>
-        <button type="button" class="button" autofocus onClick={close}>
-          {t('Close')}
-        </button>
+        </Setting>
+        <Setting icon={FolderOpen} title={t('Data folder')} hint={dataFolder()}>
+          <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'openDataFolder' })}>
+            {t('Open')}
+          </button>
+        </Setting>
+        <Setting icon={Code} title={t('Source code')} hint="GPL-3.0-or-later">
+          <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'openRepository' })}>
+            {t('Open')}
+          </button>
+        </Setting>
+        <Setting icon={Monitor} title={t('System')} hint={app().system} />
       </div>
+      <p class="about-note">{app().copyright}</p>
     </Sheet>
   );
 }

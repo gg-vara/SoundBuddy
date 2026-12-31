@@ -121,16 +121,6 @@ header {
   background: var(--ok);
   box-shadow: 0 0 0 2px var(--bg);
 }
-.language {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  margin: 0;
-}
-.language span {
-  color: var(--muted);
-}
 .menu-badge {
   margin-left: auto;
   padding: 1px 7px;
@@ -916,12 +906,15 @@ mark {
   transition: none;
 }
 
+.setting > svg {
+  color: var(--muted);
+}
 .button svg,
 .link svg,
 .reasons svg,
 .faces svg,
 .sources svg,
-.language svg,
+.setting svg,
 .menu button svg {
   width: 16px;
   height: 16px;
@@ -998,9 +991,7 @@ mark {
 /* switches */
 
 .switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  position: relative;
   cursor: pointer;
 }
 .switch input {
@@ -1029,6 +1020,9 @@ mark {
   transition:
     transform 0.25s var(--settle),
     background 0.2s;
+}
+.switch:hover .track {
+  border-color: var(--text);
 }
 .switch input:checked + .track {
   background: var(--accent);
@@ -1143,33 +1137,97 @@ mark {
 }
 .sheet-content {
   height: 100%;
-  max-height: inherit;
+  max-height: calc(100vh - 42px); /* its own : a percentage would not hold it, and the end be out of reach */
   overflow: auto;
-  padding: 20px;
+  padding: 0 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+  scrollbar-width: thin;
 }
-.sheet-content > form {
+/* stays in sight, and so does the button to close it */
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
+  margin: 0 -20px -8px;
+  padding: 16px 14px 8px 20px;
+  background: var(--bg);
 }
-.about {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 16px;
-  margin: 0 0 16px;
+.sheet-title {
+  flex: 1;
+  min-width: 0;
 }
-.about dt {
-  color: var(--muted);
+/* on the wall, standing on the board */
+.sheet-head.banner {
+  align-items: flex-end;
+  margin-bottom: -8px;
+  padding: 30px 14px 0 20px;
+  background: var(--wall);
+  border-bottom: 9px solid var(--board);
 }
-.about dd {
-  margin: 0;
+.banner img {
+  display: block;
+  margin-bottom: -4px; /* the drawing has some room around it */
+  width: 84px;
+  height: 84px;
+}
+.banner .sheet-title {
+  padding-bottom: 12px;
+}
+.banner h2 {
+  font-size: 32px;
+}
+.banner p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.banner .icon-button {
+  align-self: flex-start;
+  margin-top: -18px;
+  color: var(--text);
+}
+/* lines : what it is about, and what can be done */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 5px 0;
+  border-top: 1px solid var(--border);
+}
+.banner + div > .setting:first-child {
+  border-top: 0;
+}
+.setting-text {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
+.setting-text > span {
+  display: block;
+}
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+.hint.failed {
+  color: var(--issue);
+}
+.sheet form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .about-note {
-  margin: 0 0 16px;
+  margin: 0;
   color: var(--muted);
   font-size: 12.5px;
 }
@@ -1187,15 +1245,11 @@ fieldset {
   border: 0;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  min-width: 0;
 }
 legend {
   padding: 0;
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 12.5px;
+  margin-bottom: 6px;
   font-weight: 600;
 }
 .field > span {

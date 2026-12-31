@@ -51,6 +51,7 @@ SET(PAGE_HEADER ${CMAKE_BINARY_DIR}/generated/page.h)
 
 file(GLOB_RECURSE PAGE_INPUTS CONFIGURE_DEPENDS ${PAGE_DIR}/src/*)
 list(APPEND PAGE_INPUTS
+    ${PROJECT_SOURCE_DIR}/resources/icons/svg/app.svg
     ${PAGE_DIR}/index.html
     ${PAGE_DIR}/package.json
     ${PAGE_DIR}/tsconfig.json

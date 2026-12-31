@@ -8,6 +8,8 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 export default defineConfig({
   plugins: [solid(), viteSingleFile()],
+  // the application's icon is outside the page's folder
+  server: { fs: { allow: ['.', '../../../resources/icons/svg'] } },
   build: {
     // WebView2 : a recent Chromium
     target: 'es2022',

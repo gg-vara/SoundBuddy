@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Logging in through the browser, on the platform's own pages : where it is, waiting for the browser, then who is logged in
-import type { JSX } from '@solidjs/web';
-import { LogIn, LogOut, X } from 'lucide';
-import { createEffect, createMemo, createSignal, Match, Switch, untrack } from 'solid-js';
+import { LogIn, LogOut, UserRound, X } from 'lucide';
+import { createEffect, createMemo, createSignal, Match, Show, Switch, untrack } from 'solid-js';
 import { animate, settle } from '../animations';
 import { t } from '../i18n';
 import { loaded, type View } from '../view';
 import { Icon } from './Icon';
+import { Setting } from './Setting';
 
 export type LoginStep = 'address' | 'browser' | 'done';
 
@@ -18,8 +18,8 @@ export function loginStep(view: View): LoginStep {
   return login.waiting ? 'browser' : 'address';
 }
 
-// "open" : whether the sheet it is in is. "aside" stands beside the button to go on
-export function Login(props: { view: View; open: boolean; aside?: JSX.Element }) {
+// "open" : whether the sheet it is in is
+export function Login(props: { view: View; open: boolean }) {
   const data = () => loaded(props.view);
   const step = createMemo(() => loginStep(props.view));
   const connect = () => props.view.send({ type: 'ui.command', name: 'connect', argument: host().trim() });
@@ -43,7 +43,9 @@ export function Login(props: { view: View; open: boolean; aside?: JSX.Element })
       // what had the focus is gone, or can no longer be typed in
       const focused = document.activeElement;
       const isLost = focused === null || focused === document.body || focused.matches(':disabled');
-      if (untrack(() => props.open) && isLost) current.querySelector('button')?.focus();
+      // once logged in, the button which closes the sheet : never the one to disconnect
+      const next = untrack(step) === 'done' ? current.closest('dialog') : current;
+      if (untrack(() => props.open) && isLost) next?.querySelector('button')?.focus();
       animate(current, [{ opacity: 0, transform: 'translateX(10px)' }, { opacity: 1 }], { duration: 260, easing: settle });
     },
     { defer: true },
@@ -57,28 +59,29 @@ export function Login(props: { view: View; open: boolean; aside?: JSX.Element })
         if (step() === 'address' && host().trim() !== '') connect();
       }}
     >
-      <label class="field">
-        <span>{t('Address')}</span>
-        <input
-          type="url"
-          placeholder="https://soundvitrine.example.com"
-          spellcheck="false"
-          autofocus
-          disabled={step() !== 'address'}
-          value={host()}
-          onInput={event => setHost(event.currentTarget.value)}
-        />
-      </label>
+      <Show when={step() !== 'done'}>
+        <label class="field">
+          <span>{t('Address')}</span>
+          <input
+            type="url"
+            placeholder="https://soundvitrine.example.com"
+            spellcheck="false"
+            autofocus
+            disabled={step() !== 'address'}
+            value={host()}
+            onInput={event => setHost(event.currentTarget.value)}
+          />
+        </label>
+      </Show>
       <div class="login-step" ref={current}>
         <Switch>
           <Match when={step() === 'done'}>
-            <div class="update-row">
-              <span role="status">{t('Logged in as "%1".', data().settings.platformUsername)}</span>
+            <Setting icon={UserRound} title={data().settings.platformUsername} hint={data().settings.platformHostUrl}>
               <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'disconnect' })}>
                 <Icon icon={LogOut} />
                 {t('Disconnect')}
               </button>
-            </div>
+            </Setting>
           </Match>
           <Match when={step() === 'browser'}>
             <div class="update-row">
@@ -97,7 +100,6 @@ export function Login(props: { view: View; open: boolean; aside?: JSX.Element })
               {data().login.error || t('You log in there, then come back here to send.')}
             </p>
             <div class="actions">
-              {props.aside}
               <button type="submit" class="button primary" disabled={host().trim() === ''}>
                 <Icon icon={LogIn} />
                 {t('Continue in the browser')}
