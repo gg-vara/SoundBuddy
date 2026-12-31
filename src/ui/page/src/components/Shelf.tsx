@@ -47,9 +47,9 @@ import {
   yearsOf,
 } from '../shelf';
 import type { Library, TracksReport } from '../state';
+import { Named } from './Badge';
 import { GenrePicker } from './GenrePicker';
 import { Icon } from './Icon';
-import { Swap } from './Swap';
 
 // at once : more would be too slow to show
 const spinesByBatch = 300;
@@ -655,9 +655,16 @@ function CopyTitle(props: { title: string; source: string }) {
         copyText(props.title).then(setCopied, () => setCopied(false));
       }}
     >
-      <Icon icon={copied() ? Check : Copy} />
-      <span class="if-room">
-        <Swap text={copied() ? t('Title copied') : t('Copy to look it up in %1', props.source)} named />
+      {/* both at the same place : as wide as the longest, whichever is shown, for what follows to stay where it is */}
+      <span class="stack">
+        <Icon icon={Copy} />
+        <Icon icon={Check} />
+      </span>
+      <span class="stack if-room">
+        <span aria-hidden={copied() ? 'true' : 'false'}>
+          <Named text={t('Copy to look it up in %1', props.source)} />
+        </span>
+        <span aria-hidden={copied() ? 'false' : 'true'}>{t('Title copied')}</span>
       </span>
     </button>
   );
