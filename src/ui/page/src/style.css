@@ -18,6 +18,9 @@
   --issue: #c8102e;
   --wall: #f4c3d0;
   --board: #170d12;
+  /* the wall is set back : darker along its edges, and down to the board */
+  --edge: rgba(110, 25, 55, 0.4);
+  --depth: rgba(120, 30, 60, 0.42);
   --sticker: #ffe11a;
   --blank-sleeve: rgba(255, 255, 255, 0.5);
   /* around what can be typed in or switched : seen on its own */
@@ -45,6 +48,8 @@
     --issue: #ff7a8a;
     --wall: #4a1f33;
     --board: #0b0508;
+    --edge: rgba(8, 0, 5, 0.75);
+    --depth: rgba(12, 2, 8, 0.72);
     --blank-sleeve: rgba(255, 255, 255, 0.08);
     --control: #8f727d;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
@@ -429,6 +434,10 @@ h1 {
   flex: none;
   position: relative;
   background: var(--wall);
+  box-shadow:
+    inset 0 16px 16px -14px var(--edge),
+    inset 22px 0 22px -20px var(--edge),
+    inset -22px 0 22px -20px var(--edge);
   padding: 8px 24px 0;
 }
 /* the two sides of the shelf */
@@ -572,6 +581,7 @@ h1 {
   position: relative;
   height: calc(196px - var(--shorter));
   margin: 0 -24px;
+  background: linear-gradient(to top, var(--depth) 20%, transparent);
 }
 .shelf {
   position: relative;
@@ -790,6 +800,8 @@ h1 {
 }
 .second-shelf .shelf-box {
   height: calc(205px - var(--shorter));
+  /* also under the board above */
+  box-shadow: inset 0 16px 16px -14px var(--edge);
 }
 .wall[data-kind="albums"] .second-shelf {
   grid-template-rows: 0fr;
