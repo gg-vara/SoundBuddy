@@ -177,8 +177,16 @@ export function fakeNative(): Native {
           send({ type: 'status', status: { text: 'Not logged in', connectivity: 'loggedOut' } });
           break;
         case 'checkUpdates':
-          send({ type: 'update', searching: true, result: null });
-          setTimeout(() => send({ type: 'update', searching: false, result: { kind: 'upToDate', version: '', error: '' } }), 1500);
+          send({ type: 'update', searching: true, result: state.updateResult });
+          state.updateResult = { kind: 'upToDate', version: '', error: '' };
+          setTimeout(() => send({ type: 'update', searching: false, result: state.updateResult }), 600);
+          break;
+        case 'openPlatform':
+        case 'openRepository':
+          send({ type: 'opened', target: 'browser', outcome: wanted.has('failopen') ? 'failed' : 'opened' });
+          break;
+        case 'openDataFolder':
+          send({ type: 'opened', target: 'folder', outcome: 'isolated' });
           break;
         default:
           break;

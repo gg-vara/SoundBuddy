@@ -210,7 +210,7 @@ void NativeShell::_runMenuCommand(MenuCommand command) {
             onApplication([](Controller& controller) { controller.openPlatform(); });
             break;
         case MenuCommand::DataFolder:
-            onApplication([](Controller&) { Controller::openDataFolder(); });
+            onApplication([](Controller& controller) { controller.openDataFolder(); });
             break;
         case MenuCommand::About:
             _openPanel(Panel::About);

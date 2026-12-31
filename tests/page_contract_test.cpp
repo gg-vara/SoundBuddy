@@ -122,6 +122,13 @@ int main(int argc, char* argv[]) {
     events.push_back(ui::page::loginEvent({ .waiting = true, .url = "https://example.com/api/auth/oauth2/authorize", .error = {} }));
     events.push_back(ui::page::loginEvent({ .waiting = false, .url = {}, .error = "Access was denied" }));
 
+    using Outcome = ui::page::OpenOutcome;
+    for (const auto target : { ui::page::OpenedIn::Browser, ui::page::OpenedIn::Folder }) {
+        for (const auto outcome : { Outcome::Opened, Outcome::Failed, Outcome::Isolated }) {
+            events.push_back(ui::page::openedEvent(target, outcome));
+        }
+    }
+
     // states : a page loading while the app runs, then just started
     const ui::page::State running {
         .app = { .name = "SoundBuddy",

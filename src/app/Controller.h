@@ -82,7 +82,7 @@ class Controller {
     // native menus
 
     void openPlatform();
-    static void openDataFolder();
+    void openDataFolder();
     void checkForUpdates();
 
     // asks first if shouts are running
@@ -163,6 +163,9 @@ class Controller {
     void _setLibrarySent(bool sent);
     void _setLibraryRun(page::LibraryRun run);
     void _sendUpdate();
+    void _openInBrowser(const std::string& url);
+    // the page tells, as the browser or the folder may come behind, or not at all
+    void _tellOpened(page::OpenedIn target, bool opened);
 
     // JSON of the whole state, for a page just loaded, with the translations of "translationKeys"
     std::string _state(yyjson_val* translationKeys);

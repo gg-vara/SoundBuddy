@@ -193,7 +193,7 @@ void Controller::command(std::string_view request) {
             checkForUpdates();
             break;
         case page::Command::OpenRepository:
-            platform::openUrl(APP_UPDATES_REPOSITORY_URL);
+            _openInBrowser(APP_UPDATES_REPOSITORY_URL);
             break;
         case page::Command::Quit:
             requestQuit();
@@ -265,11 +265,22 @@ void Controller::openPlatform() {
         return;
     }
 
-    platform::openUrl(platformHomeUrl);
+    _openInBrowser(platformHomeUrl);
 }
 
 void Controller::openDataFolder() {
-    platform::openPath(platform::dataDirectory());
+    _tellOpened(page::OpenedIn::Folder, platform::openPath(platform::dataDirectory()));
+}
+
+void Controller::_openInBrowser(const std::string& url) {
+    _tellOpened(page::OpenedIn::Browser, platform::openUrl(url));
+}
+
+void Controller::_tellOpened(page::OpenedIn target, bool opened) {
+    using Outcome = page::OpenOutcome;
+    auto outcome = opened ? Outcome::Opened : Outcome::Failed;
+    if (platform::isIsolated()) outcome = Outcome::Isolated;
+    _shell.sendToPage(page::openedEvent(target, outcome));
 }
 
 std::string Controller::versionLabel() {
@@ -466,7 +477,7 @@ void Controller::_connect(std::string hostUrl) {
                         if (run != _loginRun) return;
                         _login.url = url;
                         _sendLogin();
-                        platform::openUrl(url);
+                        _openInBrowser(url);
                     });
                 },
             .onLoggedIn = [this, run](const std::string& username) { post([this, run, username] { _loggedIn(run, username); }); },

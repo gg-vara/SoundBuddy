@@ -139,6 +139,10 @@ struct LibraryRun {
     std::string failure;             // translated, when failed
 };
 
+// what was asked to be opened outside of the application
+enum class OpenedIn { Browser, Folder };
+enum class OpenOutcome { Opened, Failed, Isolated };  // isolated : nothing is opened, on purpose
+
 struct LogEntry {
     workers::Message message;
     std::int64_t time = 0;  // milliseconds since the epoch
@@ -186,5 +190,6 @@ std::string libraryRunEvent(const LibraryRun& run);
 std::string updateEvent(bool searching, const std::optional<UpdateResult>& result);
 std::string panelEvent(Panel panel);
 std::string loginEvent(const Login& login);
+std::string openedEvent(OpenedIn target, OpenOutcome outcome);
 
 }  // namespace ui::page

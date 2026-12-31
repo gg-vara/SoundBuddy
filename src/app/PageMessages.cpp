@@ -64,6 +64,18 @@ const char* updateKindName(UpdateResult::Kind kind) {
     return "upToDate";
 }
 
+const char* outcomeName(OpenOutcome outcome) {
+    switch (outcome) {
+        case OpenOutcome::Opened:
+            break;
+        case OpenOutcome::Failed:
+            return "failed";
+        case OpenOutcome::Isolated:
+            return "isolated";
+    }
+    return "opened";
+}
+
 const char* panelName(Panel panel) {
     switch (panel) {
         case Panel::Preferences:
@@ -328,6 +340,13 @@ std::string updateEvent(bool searching, const std::optional<UpdateResult>& resul
 std::string panelEvent(Panel panel) {
     const auto opened = event("panel");
     addString(opened.doc(), opened.root(), "panel", panelName(panel));
+    return opened.write();
+}
+
+std::string openedEvent(OpenedIn target, OpenOutcome outcome) {
+    const auto opened = event("opened");
+    addString(opened.doc(), opened.root(), "target", target == OpenedIn::Browser ? "browser" : "folder");
+    addString(opened.doc(), opened.root(), "outcome", outcomeName(outcome));
     return opened.write();
 }
 

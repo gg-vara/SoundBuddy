@@ -83,6 +83,12 @@ export const pageMachine = setup({
     forwardCommand: ({ context, event }) => {
       if (event.type === 'ui.command') context.native.command(event.name, event.argument);
     },
+    rememberAsked: assign({
+      data: ({ context, event }) =>
+        context.data && event.type === 'ui.command' && event.name === 'checkUpdates'
+          ? { ...context.data, updatesAsked: true }
+          : context.data,
+    }),
     bufferEvent: assign({
       pending: ({ context, event }) => (event.type === 'native.event' ? [...context.pending, event.event] : context.pending),
     }),
@@ -234,7 +240,7 @@ export const pageMachine = setup({
         menu: {
           initial: 'closed',
           on: {
-            'ui.command': { target: '.closed', actions: 'forwardCommand' },
+            'ui.command': { target: '.closed', actions: ['rememberAsked', 'forwardCommand'] },
             'ui.openPanel': '.closed',
             'ui.closeMenu': '.closed',
           },

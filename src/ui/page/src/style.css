@@ -915,6 +915,7 @@ mark {
 .faces svg,
 .sources svg,
 .setting svg,
+.toast svg,
 .menu button svg {
   width: 16px;
   height: 16px;
@@ -973,6 +974,10 @@ mark {
 .button:hover:not(:disabled, [aria-disabled="true"]) {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* felt at once, whatever comes of it */
+.button:active:not(:disabled, [aria-disabled="true"]) {
+  scale: 0.97;
 }
 .button:disabled {
   opacity: 0.55;
@@ -1078,6 +1083,28 @@ mark {
   margin: auto;
   color: var(--muted);
   text-align: center;
+}
+
+/* above everything, sheets included, and right over what is played */
+.toast {
+  position: fixed;
+  inset: auto auto 66px 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  border: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+  color: var(--accent-text);
+  background: var(--accent);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+.toast:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 /* sheets : login, preferences, log, about */

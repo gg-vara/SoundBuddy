@@ -66,6 +66,32 @@ describe('applyEvent', () => {
     expect(applyEvent(data, checking).status.connectivity).toBe('checking');
   });
 
+  test('a check which changes nothing is told, unlike one which does', () => {
+    const library = { tracks: 10, leftOut: 2, sent: false, checkedAt: 1 };
+    const run = (from: typeof data, read: typeof library, failure = '') => {
+      const step = { step: 'reading', failedStep: null, failure: '' } as const;
+      const reading = applyEvent({ ...from, notice: null }, { type: 'libraryRun', run: step });
+      const done = failure ? reading : applyEvent(reading, { type: 'library', library: read });
+      return applyEvent(done, { type: 'libraryRun', run: { step: null, failedStep: failure ? 'reading' : null, failure } });
+    };
+    const first = run(data, library);
+    expect(first.notice).toBeNull();
+    expect(run(first, { ...library, checkedAt: 2 }).notice).toEqual({ kind: 'unchanged' });
+    expect(run(first, { ...library, leftOut: 1 }).notice).toBeNull();
+
+    const failed = run(first, library, 'why');
+    expect(failed.notice).toBeNull();
+    expect(run(failed, library, 'why').notice).toEqual({ kind: 'sameFailure' });
+    expect(run(failed, library).notice).toBeNull();
+  });
+
+  test('the same answer about updates is only told when asked for', () => {
+    const answer = { type: 'update', searching: false, result: { kind: 'upToDate', version: '', error: '' } } as const;
+    const once = applyEvent(data, answer);
+    expect(applyEvent(once, answer).notice).toBeNull();
+    expect(applyEvent({ ...once, updatesAsked: true }, answer).notice).toEqual({ kind: 'unchanged' });
+  });
+
   test('does not change the data it is given', () => {
     const copy = structuredClone(data);
     applyEvent(data, { type: 'log', tab: 'shout', message: message('x'), replaceLast: true });

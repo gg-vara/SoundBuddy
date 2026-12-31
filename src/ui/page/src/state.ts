@@ -122,7 +122,17 @@ export type NativeEvent =
   | { type: 'libraryRun'; run: LibraryRun }
   | { type: 'update'; searching: boolean; result: UpdateResult | null }
   | { type: 'panel'; panel: PanelName }
-  | { type: 'login'; login: Login };
+  | { type: 'login'; login: Login }
+  | ({ type: 'opened' } & Opened);
+
+// something opened outside of the application. Isolated : nothing is, on purpose
+export interface Opened {
+  target: 'browser' | 'folder';
+  outcome: 'opened' | 'failed' | 'isolated';
+}
+
+// what a click did, when nothing else on the page shows it
+export type Notice = ({ kind: 'opened' } & Opened) | { kind: 'unchanged' } | { kind: 'sameFailure' };
 
 // as many messages as a tab keeps, as the application
 export const maxLogEntries = 100;
@@ -143,6 +153,9 @@ export interface PageData {
   updateResult: UpdateResult | null;
   login: Login;
   requestedPanel: PanelName | null; // by the application, until opened
+  notice: Notice | null; // the last one
+  beforeRun: { library: Library | null; run: LibraryRun } | null; // as the library run in progress found them
+  updatesAsked: boolean; // by the user : the application also looks for them by itself
 }
 
 export function fromNativeState(state: NativeState): PageData {
@@ -162,6 +175,9 @@ export function fromNativeState(state: NativeState): PageData {
     updateResult: state.updateResult,
     login: state.login,
     requestedPanel: null,
+    notice: null,
+    beforeRun: null,
+    updatesAsked: false,
   };
 }
 
@@ -175,6 +191,35 @@ export function appendLog(log: LogMessage[], message: LogMessage, replaceLast: b
 function nextStatus(current: Status, next: Status): Status {
   const answered = current.connectivity === 'connected' || current.connectivity === 'unreachable';
   return next.connectivity === 'checking' && answered ? current : next;
+}
+
+// the same as before the run : the page looks as if nothing had been done
+function noticeOfRun({ library, beforeRun }: PageData, run: LibraryRun): Notice | null {
+  if (!beforeRun) return null;
+  const { library: before, run: runBefore } = beforeRun;
+  if (run.failedStep) {
+    return run.failedStep === runBefore.failedStep && run.failure === runBefore.failure ? { kind: 'sameFailure' } : null;
+  }
+  if (runBefore.failedStep || !library || !before) return null;
+  const isSame = library.tracks === before.tracks && library.leftOut === before.leftOut && library.sent === before.sent;
+  return isSame ? { kind: 'unchanged' } : null;
+}
+
+function applyLibraryRun(data: PageData, run: LibraryRun): PageData {
+  const next = { ...data, libraryRun: run };
+  if (run.step !== null) {
+    return data.libraryRun.step === null ? { ...next, beforeRun: { library: data.library, run: data.libraryRun } } : next;
+  }
+  return { ...next, beforeRun: null, notice: noticeOfRun(data, run) ?? data.notice };
+}
+
+function applyUpdate(data: PageData, searching: boolean, result: UpdateResult | null): PageData {
+  const next = { ...data, searchingUpdates: searching, updateResult: result };
+  if (searching) return next;
+  const before = data.updateResult;
+  const isSame = before?.kind === result?.kind && before?.version === result?.version && before?.error === result?.error;
+  const notice: Notice = { kind: result?.kind === 'failed' ? 'sameFailure' : 'unchanged' };
+  return { ...next, updatesAsked: false, notice: data.updatesAsked && before && isSame ? notice : data.notice };
 }
 
 export function applyEvent(data: PageData, event: NativeEvent): PageData {
@@ -196,13 +241,15 @@ export function applyEvent(data: PageData, event: NativeEvent): PageData {
     case 'settings':
       return { ...data, settings: event.settings, canOpenPlatform: event.canOpenPlatform };
     case 'libraryRun':
-      return { ...data, libraryRun: event.run };
+      return applyLibraryRun(data, event.run);
     case 'library':
       return { ...data, library: event.library };
     case 'update':
-      return { ...data, searchingUpdates: event.searching, updateResult: event.result };
+      return applyUpdate(data, event.searching, event.result);
     case 'panel':
       return { ...data, requestedPanel: event.panel };
+    case 'opened':
+      return { ...data, notice: { kind: 'opened', target: event.target, outcome: event.outcome } };
   }
 }
 

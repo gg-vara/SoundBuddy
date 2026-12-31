@@ -11,6 +11,7 @@ import { LoginSheet } from './components/LoginSheet';
 import { LogSheet } from './components/LogSheet';
 import { NowPlaying } from './components/NowPlaying';
 import { PreferencesSheet } from './components/PreferencesSheet';
+import { Toast } from './components/Toast';
 import type { View } from './view';
 
 export function App(props: { view: View }) {
@@ -43,6 +44,7 @@ function Loaded(props: { view: View }) {
       <LoginSheet view={props.view} />
       <LogSheet view={props.view} />
       <AboutSheet view={props.view} />
+      <Toast view={props.view} />
     </div>
   );
 }
