@@ -247,6 +247,54 @@ header {
     transform: scale(0.92) translateY(-4px);
   }
 }
+/* as high as the window lets it, and on the side where it has room */
+.all-genres {
+  anchor-name: --all-genres;
+}
+.genres {
+  position-anchor: --all-genres;
+  inset: auto;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline;
+  width: 260px;
+  max-height: min(360px, calc(100% - 16px));
+  margin: 4px 0 12px;
+  overflow: hidden;
+  transform-origin: top;
+}
+.genres:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.genres input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--control);
+  background: var(--bg);
+}
+.genres input:focus-visible {
+  outline-offset: -1px;
+}
+.genre-list {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* the list cuts what is around them */
+.genre-list button:focus-visible {
+  outline-offset: -2px;
+}
+.genre-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .menu button {
   display: flex;
   align-items: center;
@@ -530,7 +578,7 @@ h1 {
   gap: 0 12px;
   min-height: 34px;
 }
-.reasons button {
+.reasons > button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -542,12 +590,12 @@ h1 {
   cursor: pointer;
   transition: border-color 0.15s;
 }
-.reasons button:hover,
-.reasons button[aria-pressed="true"] {
+.reasons > button:hover,
+.reasons > button[aria-pressed="true"] {
   border-color: currentColor;
 }
 /* before the genres, being none */
-.reasons button.first {
+.reasons > button.first {
   order: -1;
 }
 .reasons .count {

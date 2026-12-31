@@ -67,6 +67,17 @@ export function countGenres(report: TracksReport): [string, number][] {
   return [...counts].sort(([, a], [, b]) => b - a);
 }
 
+// letters only, whatever their case and accents
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+// those with "searched" in their name : the ones starting with it first, each in the order given
+export function genresNamed(genres: readonly [string, number][], searched: string): [string, number][] {
+  const wanted = plain(searched);
+  const found = genres.filter(([genre]) => plain(genre).includes(wanted));
+  const starts = ([genre]: [string, number]) => plain(genre).startsWith(wanted);
+  return [...found.filter(starts), ...found.filter(entry => !starts(entry))];
+}
+
 // when the last of its tracks was added : ISO dates, which sort as text
 export const addedAt = (album: Album) =>
   album.tracks

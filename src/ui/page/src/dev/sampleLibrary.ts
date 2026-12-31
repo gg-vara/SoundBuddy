@@ -78,7 +78,28 @@ export const sampleReport: TracksReport = albums.flatMap(([album, tracks, blanks
 
 const firsts = ['Silver', 'Northern', 'Quiet', 'Electric', 'Paper', 'Golden', 'Distant', 'Velvet', 'Hollow', 'Second', 'Crooked', 'Winter'];
 const seconds = ['Harbour', 'Lights', 'Garden', 'Machines', 'Parade', 'Letters', 'Rivers', 'Season', 'Signals', 'Kitchen', 'Mountain'];
-const genres = ['Rock', 'Electronic', 'Jazz', 'Rock', 'Pop', 'Hip hop', 'Rock', 'Folk', 'Electronic', 'Classical', 'Soul'];
+const genres = [
+  'Rock',
+  'Electronic',
+  'Jazz',
+  'Rock',
+  'Pop',
+  'Hip hop',
+  'Rock',
+  'Folk',
+  'Electronic',
+  'Classical',
+  'Soul',
+  'Rock',
+  'Trip hop',
+  'Reggae',
+  'Pop',
+  'Bossa nova',
+  'Variété française',
+  'Ambient',
+  'Blues',
+  'Metal',
+];
 
 // as many albums as titles, twelve tracks each on average
 export const sampleExport: TracksReport = Array.from({ length: 990 }, (_, album) =>

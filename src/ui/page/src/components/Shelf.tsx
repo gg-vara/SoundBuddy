@@ -47,12 +47,13 @@ import {
   yearsOf,
 } from '../shelf';
 import type { Library, TracksReport } from '../state';
+import { GenrePicker } from './GenrePicker';
 import { Icon } from './Icon';
 import { Swap } from './Swap';
 
 // at once : more would be too slow to show
 const spinesByBatch = 300;
-// the others are seen by going through the shelf
+// the others are in a list of their own (see GenrePicker.tsx)
 const mainGenres = 4;
 // enough for a wide window
 const plainSleeves = Array.from({ length: 110 }, (_, index) => index);
@@ -156,15 +157,18 @@ export function Shelf(props: {
     const recent = isReady() ? albums().filter(album => isNewSince(album, since)) : [];
     return new Map((recent.length <= albums().length / 2 ? recent : []).map(album => [album.key, album.tracks.length]));
   });
-  const reasons = createMemo<[string, number][]>(() => {
-    if (!isReady()) return countMissing(report());
-    const tracks = [...added().values()].reduce((sum, count) => sum + count, 0);
-    return [...(tracks > 0 ? [[lately, tracks] as [string, number]] : []), ...countGenres(report()).slice(0, mainGenres)];
-  });
+  const genres = createMemo(() => (isReady() ? countGenres(report()) : []));
   const number = createMemo(() => new Intl.NumberFormat(props.language));
 
   // as the user chose : what a new check no longer has is ignored
   const [chosenReason, setChosenReason] = createSignal<string | null>(null);
+  const reasons = createMemo<[string, number][]>(() => {
+    if (!isReady()) return countMissing(report());
+    const tracks = [...added().values()].reduce((sum, count) => sum + count, 0);
+    // the one chosen among all of them joins the main ones
+    const shown = genres().filter(([genre], index) => index < mainGenres || genre === chosenReason());
+    return [...(tracks > 0 ? [[lately, tracks] as [string, number]] : []), ...shown];
+  });
   const [chosenKey, setChosenKey] = createSignal<string | null>(null);
   const [limit, setLimit] = createSignal(spinesByBatch);
   const reason = createMemo(() => (reasons().some(([column]) => column === chosenReason()) ? chosenReason() : null));
@@ -402,6 +406,9 @@ export function Shelf(props: {
               </button>
             )}
           </For>
+          <Show when={genres().length > mainGenres}>
+            <GenrePicker genres={genres()} chosen={reason()} format={value => number().format(value)} onChoose={chooseReason} />
+          </Show>
         </section>
         <div class={['first-shelf', { working: props.working }]}>
           <div class="shelf-box">

@@ -8,6 +8,7 @@ import {
   albumNamed,
   countGenres,
   countMissing,
+  genresNamed,
   lastAddedFirst,
   spineWidth,
   toAlbums,
@@ -78,6 +79,19 @@ describe('shelf', () => {
       ['Rock', 1],
     ]);
     expect([yearsOf(report), yearsOf(report.slice(0, 1)), yearsOf([])]).toEqual(['1959–2024', '1994', '']);
+  });
+
+  test('genres are searched whatever the case and accents, those starting so first', () => {
+    const genres: [string, number][] = [
+      ['Trip Hop', 9],
+      ['Hip Hop', 5],
+      ['Variété Française', 3],
+      ['Hop', 1],
+    ];
+    expect(genresNamed(genres, 'HOP').map(([genre]) => genre)).toEqual(['Hop', 'Trip Hop', 'Hip Hop']);
+    expect(genresNamed(genres, ' francaise').map(([genre]) => genre)).toEqual(['Variété Française']);
+    expect(genresNamed(genres, '')).toEqual(genres);
+    expect(genresNamed(genres, 'polka')).toEqual([]);
   });
 
   test('the artist of a track is never missing', () => {
