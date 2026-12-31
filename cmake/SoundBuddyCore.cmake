@@ -15,6 +15,7 @@ function(soundbuddy_add_core target scope)
 
     target_sources(${target} PRIVATE
         ${src}/app/PageMessages.cpp
+        ${src}/helpers/Files.cpp
         ${src}/helpers/Hash.cpp
         ${src}/helpers/Options.cpp
         ${src}/helpers/Platform.cpp

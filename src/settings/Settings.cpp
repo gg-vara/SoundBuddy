@@ -11,8 +11,8 @@
 #include <iterator>
 #include <optional>
 #include <string>
-#include <system_error>
 
+#include "src/helpers/Files.h"
 #include "src/helpers/Json.h"
 
 namespace settings {
@@ -71,25 +71,7 @@ bool save(const std::filesystem::path& file, const Settings& settings) {
     const auto text = json::write(doc, YYJSON_WRITE_PRETTY_TWO_SPACES | YYJSON_WRITE_NEWLINE_AT_END);
     if (text.empty()) return false;
 
-    std::error_code error;
-    std::filesystem::create_directories(file.parent_path(), error);
-    if (error) return false;
-
-    // written aside, then renamed over the previous file : an interrupted write never leaves a truncated file
-    auto temporary = file;
-    temporary += ".tmp";
-
-    std::ofstream stream { temporary, std::ios::binary | std::ios::trunc };
-    stream.write(text.data(), static_cast<std::streamsize>(text.size()));
-    stream.close();
-
-    if (stream) std::filesystem::rename(temporary, file, error);
-    if (!stream || error) {
-        std::filesystem::remove(temporary, error);
-        return false;
-    }
-
-    return true;
+    return files::replace(file, text);
 }
 
 }  // namespace settings
