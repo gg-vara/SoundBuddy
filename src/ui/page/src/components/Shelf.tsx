@@ -685,7 +685,7 @@ function Tracks(props: { album: Album; columns: string[] }) {
                   {column => (
                     <Show
                       when={track[column]}
-                      fallback={<td>{/* it is not needed */ column === 'Artist' ? '' : <mark>{t('Blank')}</mark>}</td>}
+                      fallback={<td>{/* it is not needed */ column === 'Artist' ? '' : <span class="blank">{t('Blank')}</span>}</td>}
                     >
                       {value => <td title={value()}>{column === 'Genre' ? genreOf(track) : value()}</td>}
                     </Show>

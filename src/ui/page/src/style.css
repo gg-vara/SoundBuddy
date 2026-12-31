@@ -892,6 +892,11 @@ h3 {
   align-items: baseline;
   gap: 0 14px;
 }
+/* bare : the stickers above already tell what is missing */
+.blank {
+  font-style: italic;
+  color: var(--muted);
+}
 mark {
   background: var(--sticker);
   color: #170d12;
