@@ -121,6 +121,16 @@ header {
   background: var(--ok);
   box-shadow: 0 0 0 2px var(--bg);
 }
+.language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+}
+.language span {
+  color: var(--muted);
+}
 .menu-badge {
   margin-left: auto;
   padding: 1px 7px;
@@ -414,7 +424,7 @@ h1 {
 }
 /* how many, beside what it counts */
 .count {
-  padding: 1px 6px;
+  padding: 1px 5px;
   font-size: 12px;
   line-height: 1.4;
   font-weight: 400;
@@ -453,7 +463,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 15px;
+  gap: 0 12px;
   min-height: 34px;
 }
 .reasons button {
@@ -735,7 +745,7 @@ h1 {
 }
 
 .record {
-  flex: 1 0 150px;
+  flex: 1 0 130px;
   min-height: 0;
   height: 0;
   display: flex;
@@ -857,6 +867,7 @@ mark {
 .link svg,
 .reasons svg,
 .faces svg,
+.language svg,
 .menu button svg {
   width: 16px;
   height: 16px;

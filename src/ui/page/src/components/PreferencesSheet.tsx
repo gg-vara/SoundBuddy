@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Preferences : the login, and what starts by itself, applied right away
+import { Languages } from 'lucide';
 import { createMemo } from 'solid-js';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { loaded, type View } from '../view';
+import { Icon } from './Icon';
 import { Login, loginStep } from './Login';
 import { Sheet } from './Sheet';
 import { Toggle } from './Toggle';
@@ -13,6 +15,12 @@ import { Toggle } from './Toggle';
 export function PreferencesSheet(props: { view: View }) {
   const data = () => loaded(props.view);
   const open = createMemo(() => regionState(props.view.snapshot(), 'panel') === 'preferences');
+  // in its own words : "English", "Français"
+  const language = createMemo(() => {
+    const code = data().app.language;
+    const name = new Intl.DisplayNames(code, { type: 'language' }).of(code) ?? code;
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+  });
   const close = () => props.view.send({ type: 'ui.closePanel' });
 
   return (
@@ -35,6 +43,14 @@ export function PreferencesSheet(props: { view: View }) {
         >
           {t('Start sharing what I play at app launch')}
         </Toggle>
+      </fieldset>
+      <fieldset>
+        <legend>{t('Language')}</legend>
+        <p class="language">
+          <Icon icon={Languages} />
+          {language()}
+          <span>{t('Follows the language of your system')}</span>
+        </p>
       </fieldset>
       <div class="actions">
         {/* has the focus at first once logged in, the address being locked : never the button to disconnect */}
