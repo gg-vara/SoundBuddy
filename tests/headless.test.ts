@@ -634,6 +634,9 @@ test(
     expect(checked.tracks).toBeGreaterThan(0);
     expect(checked.sent).toBe(false);
     expect((await app.query('warnings')).length).toBe(checked.leftOut);
+    const exported = await app.query('exported');
+    expect(exported.length).toBe(checked.tracks);
+    expect(exported[0]).toMatchObject({ Album: expect.any(String), 'Album Artist': expect.any(String), Genre: expect.any(String) });
     expect(received.some(request => request.path === '/api/v1/me/library')).toBe(false);
 
     app.messages.length = 0;

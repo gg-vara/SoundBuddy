@@ -67,12 +67,12 @@ export interface UpdateResult {
   error: string;
 }
 
-// tracks of the latest library export missing metadata : column => value, empty when missing
-export type WarningsReport = Record<string, string>[];
+// tracks of the latest library export, or those left out of it : column => value, empty when missing
+export type TracksReport = Record<string, string>[];
 
 // the music library, as last read
 export interface Library {
-  tracks: number; // ready for the platform
+  tracks: number; // ready for the platform : those of the export
   leftOut: number; // missing metadata : those of the warnings report
   sent: boolean; // the platform has it
   checkedAt: number; // milliseconds since the epoch, maybe before this launch

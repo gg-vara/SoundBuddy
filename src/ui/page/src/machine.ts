@@ -15,7 +15,7 @@ import {
   type PageData,
   type PanelName,
   type Tab,
-  type WarningsReport,
+  type TracksReport,
 } from './state';
 
 export interface PageInput {
@@ -26,8 +26,10 @@ export interface PageInput {
 export interface PageContext extends PageInput {
   data: PageData | null; // once loaded
   pending: NativeEvent[]; // received while loading
-  report: WarningsReport; // last warnings read
+  report: TracksReport; // last warnings read
   reportOf: Library | null; // the library whose warnings the shelf asked for
+  exported: TracksReport; // last export read
+  exportedOf: number | null; // when the library was checked, whose export was asked for
   error: string | null; // loading failed
 }
 
@@ -36,6 +38,7 @@ export type PageEvent =
   | { type: 'ui.start'; tab: Tab }
   | { type: 'ui.stop'; tab: Tab }
   | { type: 'ui.check' }
+  | { type: 'ui.showExported' }
   | { type: 'ui.command'; name: CommandName; argument?: unknown }
   | { type: 'ui.openMenu' }
   | { type: 'ui.closeMenu' }
@@ -50,7 +53,8 @@ export const pageMachine = setup({
   },
   actors: {
     loadState: fromPromise<NativeState, PageInput>(({ input }) => input.native.ready(input.texts)),
-    loadWarnings: fromPromise<WarningsReport, PageInput>(({ input }) => input.native.warnings()),
+    loadWarnings: fromPromise<TracksReport, PageInput>(({ input }) => input.native.warnings()),
+    loadExported: fromPromise<TracksReport, PageInput>(({ input }) => input.native.exported()),
   },
   delays: {
     // the application answers a start or a stop right away : past this, the request is considered lost
@@ -66,6 +70,11 @@ export const pageMachine = setup({
     isTab: ({ event }, params: { tab: Tab }) => (event.type === 'ui.start' || event.type === 'ui.stop') && event.tab === params.tab,
     isPanel: ({ event }, params: { panel: PanelName }) => event.type === 'ui.openPanel' && event.panel === params.panel,
     isShelfOutdated: ({ context }) => context.data !== null && context.data.library !== context.reportOf,
+    isExportOutdated: ({ context }) => {
+      const checkedAt = context.data?.library?.checkedAt ?? null;
+      return checkedAt !== null && checkedAt !== context.exportedOf;
+    },
+    isNothingLeftOut: ({ context }) => context.data?.library?.leftOut === 0,
     isLoggedIn: ({ context }) => context.data?.canOpenPlatform === true,
     isRequested: ({ context }, params: { panel: PanelName }) => context.data?.requestedPanel === params.panel,
   },
@@ -86,7 +95,7 @@ export const pageMachine = setup({
   },
 }).createMachine({
   id: 'page',
-  context: ({ input }) => ({ ...input, data: null, pending: [], report: [], reportOf: null, error: null }),
+  context: ({ input }) => ({ ...input, data: null, pending: [], report: [], reportOf: null, exported: [], exportedOf: null, error: null }),
   initial: 'loading',
   states: {
     loading: {
@@ -197,6 +206,24 @@ export const pageMachine = setup({
                 src: 'loadWarnings',
                 input: ({ context }) => ({ native: context.native, texts: context.texts }),
                 onDone: { target: 'shown', actions: assign({ report: ({ event }) => event.output }) },
+                onError: 'shown',
+              },
+            },
+          },
+        },
+
+        // the tracks exported are most of the library : only read once wanted, or when there is nothing else to show
+        exported: {
+          initial: 'unwanted',
+          states: {
+            unwanted: { always: { guard: 'isNothingLeftOut', target: 'shown' }, on: { 'ui.showExported': 'shown' } },
+            shown: { always: { guard: 'isExportOutdated', target: 'loading' } },
+            loading: {
+              entry: assign({ exportedOf: ({ context }) => context.data?.library?.checkedAt ?? null }),
+              invoke: {
+                src: 'loadExported',
+                input: ({ context }) => ({ native: context.native, texts: context.texts }),
+                onDone: { target: 'shown', actions: assign({ exported: ({ event }) => event.output }) },
                 onError: 'shown',
               },
             },

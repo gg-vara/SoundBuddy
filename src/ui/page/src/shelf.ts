@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The tracks left out, as albums on a shelf : pure functions, tested in tests/shelf.test.ts
-import type { WarningsReport } from './state';
+// The tracks left out or exported, as albums on a shelf : pure functions, tested in tests/shelf.test.ts
+import type { TracksReport } from './state';
 
-type Track = WarningsReport[number];
+type Track = TracksReport[number];
 
 export interface Album {
   key: string; // title and album artist : "Greatest Hits" is many albums
@@ -26,7 +26,7 @@ const optionalColumns = ['Artist'];
 const missingColumns = (track: Track) => Object.keys(track).filter(column => !track[column] && !optionalColumns.includes(column));
 
 // albums with the most tracks first
-export function toAlbums(report: WarningsReport): Album[] {
+export function toAlbums(report: TracksReport): Album[] {
   // the artists of each title : tracks without one belong with the others of their album, when there is no doubt
   const artists = new Map<string, Set<string>>();
   for (const track of report) {
@@ -51,10 +51,46 @@ export function toAlbums(report: WarningsReport): Album[] {
 }
 
 // column => tracks where it is blank, the most frequent first
-export function countMissing(report: WarningsReport): [string, number][] {
+export function countMissing(report: TracksReport): [string, number][] {
   const counts = new Map<string, number>();
   for (const track of report) for (const column of missingColumns(track)) counts.set(column, (counts.get(column) ?? 0) + 1);
   return [...counts].sort(([, a], [, b]) => b - a);
+}
+
+// as the platform writes them : "rock" is "Rock"
+export const genreOf = (track: Track) => (track.Genre ?? '').replace(/(^|\s)([a-z])/g, (_, space, letter) => space + letter.toUpperCase());
+
+// genre => tracks of it, the most frequent first
+export function countGenres(report: TracksReport): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const track of report) counts.set(genreOf(track), (counts.get(genreOf(track)) ?? 0) + 1);
+  return [...counts].sort(([, a], [, b]) => b - a);
+}
+
+// when the last of its tracks was added : ISO dates, which sort as text
+export const addedAt = (album: Album) =>
+  album.tracks
+    .map(track => track['Date Added'] ?? '')
+    .sort()
+    .at(-1) ?? '';
+
+export function lastAddedFirst(albums: readonly Album[]): Album[] {
+  const dates = new Map(albums.map(album => [album.key, addedAt(album)]));
+  const dateOf = (album: Album) => dates.get(album.key) ?? '';
+  return [...albums].sort((a, b) => (dateOf(a) === dateOf(b) ? 0 : dateOf(a) < dateOf(b) ? 1 : -1));
+}
+
+// "1998", or "1959–2024", or nothing
+export function yearsOf(report: TracksReport): string {
+  let [first, last] = [Number.POSITIVE_INFINITY, 0];
+  for (const track of report) {
+    const year = Number(track.Year);
+    if (!(year > 0)) continue;
+    first = Math.min(first, year);
+    last = Math.max(last, year);
+  }
+  if (last === 0) return '';
+  return first === last ? String(last) : `${first}–${last}`;
 }
 
 // thicker with more tracks, within what a title and a click need, and what a shelf can take

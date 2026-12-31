@@ -195,6 +195,32 @@ describe('library', () => {
     await waitFor(page, snapshot => snapshot.matches({ ready: { progress: 'hidden' } }));
   });
 
+  test('the export is only read once wanted, then at each check', async () => {
+    let reads = 0;
+    const native = { ...fakeNative(), exported: () => Promise.resolve([{ Name: `Read ${++reads}` }]) };
+    const { page, receive } = await loadedPage(nativeState(), native);
+    const library = { tracks: 1, leftOut: 1, sent: false, checkedAt: 1 };
+    receive({ type: 'library', library });
+    await Bun.sleep(5);
+    expect(reads).toBe(0);
+
+    page.send({ type: 'ui.showExported' });
+    await waitFor(page, snapshot => snapshot.context.exported.length > 0);
+    // once sent, it is the same
+    receive({ type: 'library', library: { ...library, sent: true } });
+    await Bun.sleep(5);
+    expect(reads).toBe(1);
+    receive({ type: 'library', library: { ...library, checkedAt: 2 } });
+    await waitFor(page, snapshot => snapshot.context.exported[0]?.Name === 'Read 2');
+  });
+
+  test('the export is all there is to show when nothing is left out', async () => {
+    const native = fakeNative([], [{ Name: 'Only' }]);
+    const { page, receive } = await loadedPage(nativeState(), native);
+    receive({ type: 'library', library: { tracks: 1, leftOut: 0, sent: false, checkedAt: 1 } });
+    await waitFor(page, snapshot => snapshot.context.exported[0]?.Name === 'Only');
+  });
+
   test('each reading of the library brings its warnings', async () => {
     let report = [{ Name: 'First', Album: '' }];
     const native = { ...fakeNative(), warnings: () => Promise.resolve(report) };

@@ -5,8 +5,8 @@
 // The address chooses what happens : ?library=perfect, none, huge or fixed (fewer albums at each check), ?fail=reading or sending,
 // ?slow, ?loggedout, ?checked (by an earlier launch)
 import type { Native } from '../native';
-import type { LibraryStep, LogMessage, NativeEvent, NativeState, Shout, Tab, WarningsReport } from '../state';
-import { sampleReport } from './sampleLibrary';
+import type { LibraryStep, LogMessage, NativeEvent, NativeState, Shout, Tab, TracksReport } from '../state';
+import { sampleExport, sampleReport } from './sampleLibrary';
 
 const tracks: Shout[] = [
   {
@@ -30,7 +30,7 @@ const tracks: Shout[] = [
   },
 ];
 
-const huge = (): WarningsReport =>
+const huge = (): TracksReport =>
   Array.from({ length: 1200 }, (_, index) => ({
     'Track ID': String(index),
     'Track Number': '1',
@@ -55,7 +55,12 @@ export function fakeNative(): Native {
     if (scenario === 'fixed') return sampleReport.filter(track => Number(track['Track ID']) > checks * 400);
     return sampleReport;
   };
-  const read = (sent: boolean) => ({ tracks: scenario === 'none' ? 0 : 11_916, leftOut: report().length, sent, checkedAt: Date.now() });
+  const read = (sent: boolean) => ({
+    tracks: scenario === 'none' ? 0 : sampleExport.length,
+    leftOut: report().length,
+    sent,
+    checkedAt: Date.now(),
+  });
 
   const send = (event: NativeEvent) => setTimeout(() => window.sb?.receive(event), 0);
   const log = (tab: Tab, text: string, kind: LogMessage['kind'] = 'standard', replaceLast = false) =>
@@ -98,6 +103,7 @@ export function fakeNative(): Native {
   return {
     ready: async () => state,
     warnings: async () => report(),
+    exported: async () => (scenario === 'none' ? [] : sampleExport),
     command(name, argument) {
       console.info('command', name, argument);
       switch (name) {

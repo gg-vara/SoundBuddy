@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Made-up tracks left out, to fill the shelf : the columns are those of ItunesLibraryParser (src/config/TracksScan.hpp)
-import type { WarningsReport } from '../state';
+import type { TracksReport } from '../state';
 
 const columns = { a: 'Album Artist', t: 'Track Number', y: 'Year', g: 'Genre' } as const;
 type Blank = keyof typeof columns;
@@ -57,7 +57,7 @@ const words = [
 
 const singers = ['The Lodgers', 'Mina Roe', 'Tall Order', 'Clement Ash'];
 
-export const sampleReport: WarningsReport = albums.flatMap(([album, tracks, blanks, year, genre], shelf) =>
+export const sampleReport: TracksReport = albums.flatMap(([album, tracks, blanks, year, genre], shelf) =>
   Array.from({ length: tracks }, (_, index) => {
     const track: Record<string, string> = {
       'Track ID': String(shelf * 100 + index + 1),
@@ -75,3 +75,22 @@ export const sampleReport: WarningsReport = albums.flatMap(([album, tracks, blan
     return track;
   }),
 );
+
+const firsts = ['Silver', 'Northern', 'Quiet', 'Electric', 'Paper', 'Golden', 'Distant', 'Velvet', 'Hollow', 'Second', 'Crooked', 'Winter'];
+const seconds = ['Harbour', 'Lights', 'Garden', 'Machines', 'Parade', 'Letters', 'Rivers', 'Season', 'Signals', 'Kitchen', 'Mountain'];
+const genres = ['Rock', 'Electronic', 'Jazz', 'Rock', 'Pop', 'Hip hop', 'Rock', 'Folk', 'Electronic', 'Classical', 'Soul'];
+
+// as many albums as titles, twelve tracks each on average
+export const sampleExport: TracksReport = Array.from({ length: 990 }, (_, album) =>
+  Array.from({ length: 1 + ((album * 7) % 23) }, (_, index) => ({
+    'Track ID': String(100_000 + album * 100 + index),
+    'Disc Number': '1',
+    'Track Number': String(index + 1),
+    Year: String(1959 + ((album * 13) % 66)),
+    'Date Added': new Date(Date.UTC(2026, 11, 20) - album * 5 * 86_400_000).toISOString(),
+    Name: words[(album + index) % words.length] ?? '',
+    'Album Artist': `${firsts[(album * 5) % firsts.length]} ${seconds[(album * 3) % 7]}`,
+    Album: `${firsts[album % firsts.length]} ${seconds[album % seconds.length]}${album < 132 ? '' : ` ${Math.floor(album / 132) + 1}`}`,
+    Genre: genres[album % genres.length] ?? '',
+  })),
+).flat();

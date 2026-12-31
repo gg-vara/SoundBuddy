@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <format>
+#include <filesystem>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -83,6 +84,13 @@ PageCall parseCall(std::string_view request) {
     return { .doc = std::move(doc), .name = name, .argument = argument };
 }
 
+// content of a file of the library export : an array of tracks, each an object of texts. Empty if it is not
+std::string tracksOf(const std::filesystem::path& file) {
+    std::ifstream stream { file, std::ios::binary };
+    const std::string content { std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>() };
+    return yyjson_is_arr(json::root(json::parse(content))) ? content : "[]";
+}
+
 }  // namespace
 
 Controller::Controller(Shell& shell) :
@@ -125,12 +133,12 @@ std::string Controller::query(std::string_view request) {
         case page::Query::Ready:
             return _state(call.argument);
 
-        // the warnings of the latest library export : an array of tracks, each an object of texts
-        case page::Query::Warnings: {
-            std::ifstream warnings { AppSettings::getFeedWarningFilePath(), std::ios::binary };
-            const std::string content { std::istreambuf_iterator<char>(warnings), std::istreambuf_iterator<char>() };
-            return yyjson_is_arr(json::root(json::parse(content))) ? content : "[]";
-        }
+        // the latest library export : what was left out of it, and what it has
+        case page::Query::Warnings:
+            return tracksOf(AppSettings::getFeedWarningFilePath());
+
+        case page::Query::Exported:
+            return tracksOf(AppSettings::getFeedOutputFilePath(AppSettings::FeedFormat::Json));
     }
 
     return "null";

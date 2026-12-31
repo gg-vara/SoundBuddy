@@ -281,6 +281,7 @@ test(
 
     expect(await timeOf(() => app.page.evaluate(`sbQuery('ready', [])`))).toBeLessThan(RIGHT_AWAY_MS);
     expect(await timeOf(() => app.page.evaluate(`sbQuery('warnings', null)`))).toBeLessThan(RIGHT_AWAY_MS);
+    expect(await timeOf(() => app.page.evaluate(`sbQuery('exported', null)`))).toBeLessThan(RIGHT_AWAY_MS);
 
     // the second stops the first, which is waiting for tokens
     await app.page.evaluate(`sbCommand('runFeeder', null)`);

@@ -159,6 +159,8 @@ export function Library(props: { view: View }) {
       <div class="below" ref={below}>
         <Shelf
           report={props.view.snapshot().context.report}
+          exported={props.view.snapshot().context.exported}
+          onShowExported={() => props.view.send({ type: 'ui.showExported' })}
           library={library()}
           working={telling()}
           outdated={said().failed && data().libraryRun.failedStep === 'reading'}

@@ -4,9 +4,9 @@
 // Calls to the application, bound by the native shell (src/ui/win/MainWindow.win.cpp) :
 // sbQuery(name, argument) answers, sbCommand(name, argument) acts; the application calls sb.receive(event).
 // The application handles these names (src/app/PageMessages.h), as tests/page_contract_test.cpp checks
-import type { NativeEvent, NativeState, WarningsReport } from './state';
+import type { NativeEvent, NativeState, TracksReport } from './state';
 
-export type QueryName = 'ready' | 'warnings';
+export type QueryName = 'ready' | 'warnings' | 'exported';
 
 export type CommandName =
   | 'runShouts'
@@ -27,7 +27,8 @@ export type CommandName =
 export interface Native {
   // the whole state, with the translations of "texts"
   ready(texts: readonly string[]): Promise<NativeState>;
-  warnings(): Promise<WarningsReport>;
+  warnings(): Promise<TracksReport>; // left out of the library export
+  exported(): Promise<TracksReport>;
   command(name: CommandName, argument?: unknown): void;
 }
 
@@ -48,7 +49,8 @@ export function hostNative(): Native | null {
 
   return {
     ready: texts => sbQuery('ready', texts) as Promise<NativeState>,
-    warnings: () => sbQuery('warnings', null) as Promise<WarningsReport>,
+    warnings: () => sbQuery('warnings', null) as Promise<TracksReport>,
+    exported: () => sbQuery('exported', null) as Promise<TracksReport>,
     command: (name, argument = null) => void sbCommand(name, argument),
   };
 }

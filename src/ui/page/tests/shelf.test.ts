@@ -2,7 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from 'bun:test';
-import { type Album, albumAt, albumNamed, countMissing, spineWidth, toAlbums, withLeaving } from '../src/shelf';
+import {
+  type Album,
+  albumAt,
+  albumNamed,
+  countGenres,
+  countMissing,
+  lastAddedFirst,
+  spineWidth,
+  toAlbums,
+  withLeaving,
+  yearsOf,
+} from '../src/shelf';
 
 const report = [
   { Name: 'One', Album: 'Small', Year: '' },
@@ -46,6 +57,27 @@ describe('shelf', () => {
     ]);
     expect(toAlbums([track('A'), track('')])).toHaveLength(1);
     expect(toAlbums([track('A', ''), track('B', '')])).toHaveLength(1);
+  });
+
+  test('the last added albums first, as the latest of their tracks', () => {
+    const track = (album: string, added: string) => ({ Album: album, 'Date Added': added });
+    const albums = toAlbums([
+      track('Old', '2020-01-01T00:00:00Z'),
+      track('Completed', '2019-01-01T00:00:00Z'),
+      track('Completed', '2026-01-01T00:00:00Z'),
+      track('Recent', '2025-01-01T00:00:00Z'),
+    ]);
+    expect(lastAddedFirst(albums).map(album => album.title)).toEqual(['Completed', 'Recent', 'Old']);
+  });
+
+  test('genres are counted as the platform writes them, and years told as a range', () => {
+    const track = (genre: string, year: string) => ({ Genre: genre, Year: year });
+    const report = [track('hip hop', '1994'), track('Rock', '1959'), track('Hip Hop', '2024')];
+    expect(countGenres(report)).toEqual([
+      ['Hip Hop', 2],
+      ['Rock', 1],
+    ]);
+    expect([yearsOf(report), yearsOf(report.slice(0, 1)), yearsOf([])]).toEqual(['1959–2024', '1994', '']);
   });
 
   test('the artist of a track is never missing', () => {

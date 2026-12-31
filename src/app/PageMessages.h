@@ -35,7 +35,7 @@ enum class Tab { Shout, Feeder };
 //
 
 // answered right away
-enum class Query { Ready, Warnings };
+enum class Query { Ready, Warnings, Exported };
 
 // acted upon
 enum class Command {
@@ -55,9 +55,10 @@ enum class Command {
     Quit,
 };
 
-inline constexpr std::array<std::pair<Query, std::string_view>, 2> queryNames { {
+inline constexpr std::array<std::pair<Query, std::string_view>, 3> queryNames { {
     { Query::Ready, "ready" },
     { Query::Warnings, "warnings" },
+    { Query::Exported, "exported" },
 } };
 
 inline constexpr std::array<std::pair<Command, std::string_view>, 14> commandNames { {
@@ -116,7 +117,7 @@ struct Login {
 
 // the music library, as last read
 struct Library {
-    std::size_t tracks = 0;   // ready for the platform
+    std::size_t tracks = 0;   // ready for the platform : the "exported" query tells which
     std::size_t leftOut = 0;  // missing metadata : the "warnings" query tells which
     bool sent = false;        // the platform has it
     std::int64_t checkedAt = 0;  // milliseconds since the epoch

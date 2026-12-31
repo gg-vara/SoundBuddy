@@ -3,7 +3,7 @@
 
 // Stand-ins for the application, in the tests
 import type { CommandName, Native } from '../src/native';
-import type { NativeState, WarningsReport } from '../src/state';
+import type { NativeState, TracksReport } from '../src/state';
 
 export function nativeState(changes: Partial<NativeState> = {}): NativeState {
   return {
@@ -45,7 +45,7 @@ export interface FakeNative extends Native {
   answerReady(state?: NativeState): void;
 }
 
-export function fakeNative(report: WarningsReport = []): FakeNative {
+export function fakeNative(report: TracksReport = [], exported: TracksReport = []): FakeNative {
   let answer: ((state: NativeState) => void) | null = null;
   const pendingReady = new Promise<NativeState>(resolve => {
     answer = resolve;
@@ -56,6 +56,7 @@ export function fakeNative(report: WarningsReport = []): FakeNative {
     commands,
     ready: () => pendingReady,
     warnings: () => Promise.resolve(report),
+    exported: () => Promise.resolve(exported),
     command: (name, argument = null) => void commands.push([name, argument]),
     answerReady: (state = nativeState()) => answer?.(state),
   };

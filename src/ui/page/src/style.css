@@ -360,6 +360,39 @@ h1 {
   background: var(--wall);
   padding: 8px 24px 0;
 }
+/* the two sides of the shelf */
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  min-height: 34px;
+}
+.faces button {
+  border: 0;
+  padding: 0 12px;
+  min-height: 30px;
+  color: inherit;
+  background: none;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.face-count {
+  margin-left: 3px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.faces button[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+.faces button:not([aria-pressed="true"]):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .reasons {
   display: flex;
   flex-wrap: wrap;
@@ -481,7 +514,7 @@ h1 {
   padding: 0 24px 0 16px;
 }
 
-/* sleeves without a title : waiting for a check, then coloured one after the other when nothing is missing */
+/* sleeves without a title, waiting for a check */
 .plain-row {
   position: absolute;
   inset: 0;
@@ -492,15 +525,9 @@ h1 {
   pointer-events: none;
 }
 .plain-row i {
-  transition:
-    background 0.3s calc(var(--order) * 14ms),
-    transform 0.26s ease-in;
-}
-.wall[data-kind="unchecked"] .plain-row i {
-  background: var(--blank-sleeve);
+  transition: transform 0.26s ease-in;
 }
 .wall[data-kind="albums"] .plain-row i {
-  background: var(--blank-sleeve);
   transform: translateY(105%);
 }
 
