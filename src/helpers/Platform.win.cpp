@@ -213,7 +213,7 @@ std::filesystem::path musicLibraryFile() {
 
     std::ifstream preferences { iTunesPreferencesFile(), std::ios::binary };
     if (!preferences) {
-        throw std::runtime_error(i18n::format(i18n::tr("Could not open %1 preferences file."), { musicAppName() }));
+        throw std::runtime_error(std::string { i18n::tr("Could not open the preferences file of your music player.") });
     }
 
     const std::string content { std::istreambuf_iterator<char>(preferences), std::istreambuf_iterator<char>() };
@@ -236,7 +236,7 @@ std::filesystem::path musicLibraryFile() {
         }
     }
 
-    throw std::runtime_error(i18n::format(i18n::tr("%1 XML library location could not be deduced."), { musicAppName() }));
+    throw std::runtime_error(std::string { i18n::tr("The location of your XML library file could not be deduced.") });
 }
 
 }  // namespace platform

@@ -65,7 +65,6 @@ void FeederThread::_run(const std::stop_token& stop) {
 
 void FeederThread::_feed(const std::stop_token& stop) {
     const auto tr = [](std::string_view text) { return std::string { i18n::tr(text) }; };
-    const auto musicApp = platform::musicAppName();
 
     _say(tr("Getting XML file location..."));
 
@@ -79,10 +78,10 @@ void FeederThread::_feed(const std::stop_token& stop) {
     // the music app only writes it when asked to : told with what to do, which the parser cannot know
     std::error_code error;
     if (!std::filesystem::is_regular_file(musicAppLibrary, error)) {
-        throw std::runtime_error(i18n::format(
-            i18n::tr("%1 isn't sharing its library yet. In Preferences > Advanced, tick the sharing of the library XML file, then check again."),
-            { musicApp }
-        ));
+        throw std::runtime_error(
+            tr("Your music player isn't sharing its library yet. In its Preferences > Advanced, tick the sharing of the library XML file, "
+               "then check again.")
+        );
     }
 
     //
@@ -118,7 +117,7 @@ void FeederThread::_feed(const std::stop_token& stop) {
 
     //
     if (json.tracksCount() == 0 && json.warningsCount() == 0) {
-        throw std::runtime_error(i18n::format(i18n::tr("No music found in your %1 library. Please feed it some."), { musicApp }));
+        throw std::runtime_error(tr("No music found in your library. Please feed it some."));
     }
 
     json.writeTracks(outputPath.c_str());

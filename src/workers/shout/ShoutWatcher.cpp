@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "src/helpers/CrashReport.h"
-#include "src/helpers/Platform.h"
 #include "src/helpers/Timestamps.h"
 #include "src/i18n/Translations.h"
 #include "src/logs/Logs.h"
@@ -35,23 +34,21 @@ void ShoutWatcher::_say(std::string text, workers::MessageKind kind) {
 
 // runs on the worker thread
 void ShoutWatcher::_run(const std::stop_token& stop) {
-    const auto musicApp = platform::musicAppName();
-
-    _say(i18n::format(i18n::tr("Waiting for %1 to launch..."), { musicApp }));
+    _say(std::string { i18n::tr("Waiting for your music player to launch...") });
 
     while (_waitForAvailableSession(stop)) {
-        _say(i18n::format(i18n::tr("%1 is ready, watching session starts."), { musicApp }));
+        _say(std::string { i18n::tr("Your music player is ready, watching session starts.") });
 
         _execWatchSession(stop);
 
-        _say(i18n::format(i18n::tr("Stopped watching %1, ending session."), { musicApp }));
+        _say(std::string { i18n::tr("Stopped watching your music player, ending session.") });
 
         // since session ended, tell that we do not listen to anything anymore
         _processPayload(ShoutPayload {});
 
         // if session ended but we still want to watch, tell the user
         if (!stop.stop_requested()) {
-            _say(i18n::format(i18n::tr("Waiting for %1 to launch again..."), { musicApp }));
+            _say(std::string { i18n::tr("Waiting for your music player to launch again...") });
         }
     }
 

@@ -63,14 +63,12 @@ bool ShoutWatcher::_waitForAvailableSession(const std::stop_token& stop) {
 // the session with iTunes runs in a process of its own (see music_session) : a crash of SoundBuddy leaves iTunes cleanly
 // unsubscribed, and one of the session does not take SoundBuddy down
 void ShoutWatcher::_execWatchSession(const std::stop_token& stop) {
-    const auto musicApp = platform::musicAppName();
-
-    _say(i18n::format(i18n::tr("Connecting to %1 ..."), { musicApp }));
+    _say(std::string { i18n::tr("Connecting to your music player ...") });
     _say(std::string { i18n::tr("Initializing communication...") });
 
     music_session::run(
         stop, {
-                  .onListening = [this, &musicApp] { _say(i18n::format(i18n::tr("Listening to %1 !"), { musicApp })); },
+                  .onListening = [this] { _say(std::string { i18n::tr("Listening to your music player !") }); },
                   .onPayload = [this](const ShoutPayload& payload) { _processPayload(payload); },
                   .onError = [this](const std::string& why) { _say(why, workers::MessageKind::Issue); },
               }

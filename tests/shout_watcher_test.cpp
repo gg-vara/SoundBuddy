@@ -74,7 +74,7 @@ int main() {
     CHECK(millisecondsSince(start) < 500, "stopped right away while waiting");
 
     const std::scoped_lock lock { mutex };
-    CHECK(messages.size() == 1 && messages[0].text.find("iTunes") != std::string::npos, "waiting message, naming the music app");
+    CHECK(messages.size() == 1 && messages[0].text.find("music player") != std::string::npos, "waiting message");
     CHECK(shouts.empty(), "nothing shouted without a session");
     CHECK(finished, "finished callback");
 

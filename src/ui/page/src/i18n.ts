@@ -67,7 +67,7 @@ export const texts = [
   'genre',
   'Genres',
   'Launch %1 at system boot',
-  "Let's see what's in your %1",
+  "Let's see what's in your library",
   'Library',
   'Light theme',
   'Listening',

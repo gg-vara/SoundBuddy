@@ -109,7 +109,7 @@ export function fakeNative(): Native {
       switch (name) {
         case 'runShouts': {
           send({ type: 'run', tab: 'shout', running: true, newLog: true });
-          log('shout', 'Waiting for iTunes to launch...');
+          log('shout', 'Waiting for your music player to launch...');
           let index = 0;
           shoutTimer = setInterval(() => {
             const shout = tracks[index++ % tracks.length];
@@ -120,13 +120,13 @@ export function fakeNative(): Native {
         }
         case 'stopShouts':
           clearInterval(shoutTimer);
-          log('shout', 'Stopped watching iTunes, ending session.');
+          log('shout', 'Stopped watching your music player, ending session.');
           setTimeout(() => send({ type: 'run', tab: 'shout', running: false, newLog: false }), 300);
           break;
         case 'checkLibrary':
         case 'runFeeder': {
           const end = (failedStep: LibraryStep | null) => {
-            const failure = failedStep === 'sending' ? 'The connection was lost.' : "iTunes isn't sharing its library yet.";
+            const failure = failedStep === 'sending' ? 'The connection was lost.' : "Your music player isn't sharing its library yet.";
             send({ type: 'libraryRun', run: { step: null, failedStep, failure: failedStep ? failure : '' } });
             send({ type: 'run', tab: 'feeder', running: false, newLog: false });
           };

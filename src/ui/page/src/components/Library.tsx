@@ -54,7 +54,7 @@ export function Library(props: { view: View }) {
     }
     if (!read) {
       return {
-        headline: t("Let's see what's in your %1", sourceFor(data(), 'library')),
+        headline: t("Let's see what's in your library"),
         details: t('Checking stays on this computer. Nothing is sent.'),
         failed: false,
       };

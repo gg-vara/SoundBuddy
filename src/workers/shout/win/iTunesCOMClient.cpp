@@ -209,7 +209,7 @@ HRESULT iTunesCOMClient::PropertyIds::get(IDispatch* object, const wchar_t* name
 
 iTunesCOMClient::iTunesCOMClient(std::function<void(Event)> onEvent) {
     auto hr = CoCreateInstance(appClass, nullptr, CLSCTX_ALL, IID_IDispatch, reinterpret_cast<void**>(_app.GetAddressOf()));
-    if (FAILED(hr)) throw comError("Cannot connect to iTunes", hr);
+    if (FAILED(hr)) throw comError("Cannot connect to your music player", hr);
 
     // events description, from the type library containing the application interface
     ComPtr<ITypeInfo> appInfo;
@@ -230,7 +230,7 @@ iTunesCOMClient::iTunesCOMClient(std::function<void(Event)> onEvent) {
     hr = _app.As(&container);
     if (SUCCEEDED(hr)) hr = container->FindConnectionPoint(eventsInterface, &_connectionPoint);
     if (SUCCEEDED(hr)) hr = _connectionPoint->Advise(_sink.Get(), &_cookie);
-    if (FAILED(hr)) throw comError("Cannot subscribe to iTunes events", hr);
+    if (FAILED(hr)) throw comError("Cannot follow what your music player does", hr);
 }
 
 iTunesCOMClient::~iTunesCOMClient() {
