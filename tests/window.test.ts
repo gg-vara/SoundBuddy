@@ -390,8 +390,11 @@ test(
   async () => {
     const app = await start();
 
+    // the only panel with switches
+    const preferences = `document.querySelector('dialog[open] .switch') !== null`;
+
     await menuStateAndPreferences(app);
-    await app.page.until(`document.querySelector('.panel') !== null`, 'the panel on the page shown');
+    await app.page.until(preferences, 'the panel on the page shown');
 
     // hidden, the page goes away : it is told once a new one is loaded
     const window = await windowOf(app.process.pid, WINDOW_CLASS);
@@ -402,7 +405,7 @@ test(
     await menuStateAndPreferences(app);
     app.page = await Page.of(app.port);
     await app.page.loaded();
-    await app.page.until(`document.querySelector('.panel') !== null`, 'the panel on the next page');
+    await app.page.until(preferences, 'the panel on the next page');
   },
   TIMEOUT_MS,
 );
