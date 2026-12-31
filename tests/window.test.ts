@@ -349,19 +349,27 @@ test(
 // opens the menu of the tray icon, and what it tells of "My platform" : then chooses its Preferences
 async function menuStateAndPreferences(app: App): Promise<{ platformGrayed: boolean }> {
   const window = await windowOf(app.process.pid, WINDOW_CLASS);
-  await post(window, TRAY_ICON_MESSAGE, 0, WM_CONTEXTMENU);
 
-  const menu = await windowOf(app.process.pid, MENU_CLASS);
-  expect(menu).not.toBe('0');
-
-  const state = await win32(`
-    $h = [IntPtr]::Zero
-    [void][W.U]::SendMessageTimeout([IntPtr]${menu}, ${MN_GETHMENU}, [IntPtr]::Zero, [IntPtr]::Zero, 2, 5000, [ref]$h)
-    [W.U]::GetMenuState($h, ${MENU_MY_PLATFORM}, 0)
-  `);
-
+  // at once, and again if need be : a menu closes by itself when another window takes the focus.
   // About, then the separators are skipped : Open monitor, Preferences
-  for (const key of [VK_DOWN, VK_DOWN, VK_DOWN, VK_RETURN]) await post(menu, WM_KEYDOWN, key);
+  const state = await win32(`
+    for ($attempt = 0; $attempt -lt 8; $attempt++) {
+      [void][W.U]::PostMessage([IntPtr]${window}, ${TRAY_ICON_MESSAGE}, [IntPtr]::Zero, [IntPtr]${WM_CONTEXTMENU})
+      $menu = [IntPtr]::Zero
+      for ($wait = 0; $wait -lt 60 -and $menu -eq [IntPtr]::Zero; $wait++) { Start-Sleep -Milliseconds 50; $menu = Find ${app.process.pid} '${MENU_CLASS}' }
+      if ($menu -eq [IntPtr]::Zero) { continue }
+
+      $h = [IntPtr]::Zero
+      [void][W.U]::SendMessageTimeout($menu, ${MN_GETHMENU}, [IntPtr]::Zero, [IntPtr]::Zero, 2, 5000, [ref]$h)
+      $state = [W.U]::GetMenuState($h, ${MENU_MY_PLATFORM}, 0)
+      $chosen = $true
+      foreach ($key in ${[VK_DOWN, VK_DOWN, VK_DOWN, VK_RETURN].join(', ')}) {
+        $chosen = [W.U]::PostMessage($menu, ${WM_KEYDOWN}, [IntPtr]$key, [IntPtr]::Zero) -and $chosen
+      }
+      if ($chosen -and $state -ne [uint32]::MaxValue) { $state; break }
+    }
+  `);
+  expect(state).not.toBe('');
 
   return { platformGrayed: (Number(state) & MF_GRAYED) !== 0 };
 }
