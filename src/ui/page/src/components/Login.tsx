@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import type { JSX } from '@solidjs/web';
 // Logging in through the browser, on the platform's own pages : where it is, waiting for the browser, then who is logged in
+import type { JSX } from '@solidjs/web';
 import { LogIn, LogOut, X } from 'lucide';
 import { createEffect, createMemo, createSignal, Match, Switch, untrack } from 'solid-js';
 import { animate, settle } from '../animations';

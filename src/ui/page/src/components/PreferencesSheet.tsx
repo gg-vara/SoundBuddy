@@ -37,7 +37,8 @@ export function PreferencesSheet(props: { view: View }) {
         </Toggle>
       </fieldset>
       <div class="actions">
-        <button type="button" class="button" onClick={close}>
+        {/* has the focus at first once logged in, the address being locked : never the button to disconnect */}
+        <button type="button" class="button" autofocus onClick={close}>
           {t('Close')}
         </button>
       </div>
