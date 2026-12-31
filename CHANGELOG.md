@@ -2,6 +2,19 @@
 
 Each section becomes the notes of its GitHub release, and of the update that installed copies download (see `cmake/velopack/vpk.cmake`).
 
+## 0.20.1
+
+> **Unsigned build** : this installer is not code-signed yet. Windows SmartScreen may block it ("Windows protected your PC") : choose **More info**, then **Run anyway**.
+
+### Added
+
+- Tracks which are ready can be narrowed down to any genre, from a list with a search beside the main ones
+
+### Changed
+
+- The title of an album is copied only where there is something to fix, the button tells what for, and a message confirms it or tells it failed
+- The title of an album has its icon, and what is blank in its tracks is plain text
+
 ## 0.20.0
 
 > **Unsigned build** : this installer is not code-signed yet. Windows SmartScreen may block it ("Windows protected your PC") : choose **More info**, then **Run anyway**.
