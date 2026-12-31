@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // What is running, and whether a newer version exists
-import { Code, FolderOpen, Monitor, RefreshCw } from 'lucide';
+import { Code, ExternalLink, FolderOpen, Monitor, RefreshCw } from 'lucide';
 import { createMemo, Show } from 'solid-js';
 import appIcon from '../../../../../resources/icons/svg/app.svg?inline';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { loaded, type View } from '../view';
+import { Icon } from './Icon';
 import { Setting } from './Setting';
 import { Sheet } from './Sheet';
 
@@ -72,6 +73,7 @@ export function AboutSheet(props: { view: View }) {
         </Setting>
         <Setting icon={Code} title={t('Source code')} hint="GPL-3.0-or-later">
           <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'openRepository' })}>
+            <Icon icon={ExternalLink} />
             {t('Open')}
           </button>
         </Setting>

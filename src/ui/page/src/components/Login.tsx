@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Logging in through the browser, on the platform's own pages : where it is, waiting for the browser, then who is logged in
-import { LogIn, LogOut, UserRound, X } from 'lucide';
+import { ExternalLink, LogOut, UserRound, X } from 'lucide';
 import { createEffect, createMemo, createSignal, Match, Show, Switch, untrack } from 'solid-js';
 import { animate, settle } from '../animations';
 import { t } from '../i18n';
@@ -88,6 +88,7 @@ export function Login(props: { view: View; open: boolean }) {
               <span class="spinner" />
               <span role="status">{t('Finish logging in, in the browser.')}</span>
               <button type="button" class="button" onClick={connect}>
+                <Icon icon={ExternalLink} />
                 {t('Open the browser again')}
               </button>
               <button type="button" class="icon-button" title={t('Cancel')} onClick={cancel}>
@@ -101,7 +102,7 @@ export function Login(props: { view: View; open: boolean }) {
             </p>
             <div class="actions">
               <button type="submit" class="button primary" disabled={host().trim() === ''}>
-                <Icon icon={LogIn} />
+                <Icon icon={ExternalLink} />
                 {t('Continue in the browser')}
               </button>
             </div>
