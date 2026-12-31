@@ -75,6 +75,7 @@ export const texts = [
   'My %1',
   'New',
   'Next albums',
+  'No %1',
   'No album',
   'No messages yet',
   'No.',

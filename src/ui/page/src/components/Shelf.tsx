@@ -379,10 +379,7 @@ export function Shelf(props: {
             </div>
           )}
         </Show>
-        <div class="reasons">
-          <Show when={reasons().length > 0}>
-            <span class="reasons-title">{isReady() ? t('Genres') : t('Missing')}</span>
-          </Show>
+        <section class="reasons" aria-label={isReady() ? t('Genres') : t('Missing')}>
           <For each={reasons()} keyed={([column]) => column}>
             {entry => (
               <button
@@ -405,7 +402,7 @@ export function Shelf(props: {
               </button>
             )}
           </For>
-        </div>
+        </section>
         <div class={['first-shelf', { working: props.working }]}>
           <div class="shelf-box">
             <PlainRow offset={0} />
@@ -495,12 +492,17 @@ export function Shelf(props: {
                 <Facts facts={factsOf(album())} />
                 <Show when={album().missing.length > 0}>
                   <span class="missing">
-                    {t('Missing')}
-                    <For each={album().missing}>
-                      {column => (
+                    <For each={countMissing(album().tracks)} keyed={([column]) => column}>
+                      {entry => (
                         <mark>
-                          <Icon icon={icons[column] ?? TriangleAlert} />
-                          {asLabel(nameOf(column))}
+                          <Icon icon={icons[entry()[0]] ?? TriangleAlert} />
+                          {t('No %1', nameOf(entry()[0]))}
+                          {/* all of them, unless told otherwise */}
+                          <Show when={entry()[1] < album().tracks.length}>
+                            <span class="count" title={entry()[1] === 1 ? t('1 track') : t('%1 tracks', number().format(entry()[1]))}>
+                              {number().format(entry()[1])}
+                            </span>
+                          </Show>
                         </mark>
                       )}
                     </For>

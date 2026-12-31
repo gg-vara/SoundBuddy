@@ -112,6 +112,8 @@
   "Se connecter" },
 { "Missing",
   "Il manque" },
+{ "No %1",
+  "Sans %1" },
 { "No album",
   "Sans album" },
 { "No.",
