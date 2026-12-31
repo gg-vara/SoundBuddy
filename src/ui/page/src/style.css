@@ -1162,36 +1162,34 @@ mark {
   flex: 1;
   min-width: 0;
 }
-/* on the wall, standing on the board */
+/* on the wall, above the board : as much room on each side of the icon */
 .sheet-head.banner {
-  align-items: flex-end;
+  gap: 18px;
   margin-bottom: -8px;
-  padding: 30px 14px 0 20px;
+  padding: 22px 14px 22px 20px;
   background: var(--wall);
   border-bottom: 9px solid var(--board);
 }
 .banner img {
   display: block;
-  margin-bottom: -4px; /* the drawing has some room around it */
-  width: 84px;
-  height: 84px;
-}
-.banner .sheet-title {
-  padding-bottom: 12px;
+  width: 80px;
+  height: 80px;
+  margin: -4px; /* the drawing has some room around it : its edge lines up with the lines below */
 }
 .banner h2 {
   font-size: 32px;
+  line-height: 1.1;
 }
 .banner p {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-variant-numeric: tabular-nums;
 }
 .banner .icon-button {
   align-self: flex-start;
-  margin-top: -18px;
+  margin-top: -10px;
   color: var(--text);
 }
 /* lines : what it is about, and what can be done */
