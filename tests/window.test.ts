@@ -25,12 +25,13 @@ const WM_COMMAND = 0x0111;
 const WM_KEYDOWN = 0x0100;
 const WM_CONTEXTMENU = 0x007b;
 const MN_GETHMENU = 0x01e1;
+const MN_SELECTITEM = 0x01e5;
 const VK_RETURN = 0x0d;
-const VK_DOWN = 0x28;
 const IDYES = 6;
 const MF_GRAYED = 0x1;
 const TRAY_ICON_MESSAGE = 0x8000 + 2; // WM_APP + 2, in src/ui/win/MainWindow.win.cpp
 const MENU_MY_PLATFORM = 3; // MenuCommand, in src/ui/NativeShell.h
+const MENU_PREFERENCES_POSITION = 4; // About, a separator, Open monitor, a separator, Preferences
 
 const WINDOW_CLASS = 'SoundBuddyWindow';
 const DIALOG_CLASS = '#32770';
@@ -187,7 +188,8 @@ class Page {
       if (await this.evaluate(expression)) return;
       await Bun.sleep(100);
     }
-    throw new Error(`Never ${what}`);
+    const shown = await this.evaluate(`document.querySelector('dialog[open] h2')?.textContent ?? 'no panel'`);
+    throw new Error(`Never ${what} : ${shown}`);
   }
 
   loaded() {
@@ -351,7 +353,7 @@ async function menuStateAndPreferences(app: App): Promise<{ platformGrayed: bool
   const window = await windowOf(app.process.pid, WINDOW_CLASS);
 
   // at once, and again if need be : a menu closes by itself when another window takes the focus.
-  // About, then the separators are skipped : Open monitor, Preferences
+  // chosen by its position, not with the arrows : they start from what the mouse is over, as the menu opens under it
   const state = await win32(`
     for ($attempt = 0; $attempt -lt 8; $attempt++) {
       [void][W.U]::PostMessage([IntPtr]${window}, ${TRAY_ICON_MESSAGE}, [IntPtr]::Zero, [IntPtr]${WM_CONTEXTMENU})
@@ -362,10 +364,9 @@ async function menuStateAndPreferences(app: App): Promise<{ platformGrayed: bool
       $h = [IntPtr]::Zero
       [void][W.U]::SendMessageTimeout($menu, ${MN_GETHMENU}, [IntPtr]::Zero, [IntPtr]::Zero, 2, 5000, [ref]$h)
       $state = [W.U]::GetMenuState($h, ${MENU_MY_PLATFORM}, 0)
-      $chosen = $true
-      foreach ($key in ${[VK_DOWN, VK_DOWN, VK_DOWN, VK_RETURN].join(', ')}) {
-        $chosen = [W.U]::PostMessage($menu, ${WM_KEYDOWN}, [IntPtr]$key, [IntPtr]::Zero) -and $chosen
-      }
+      $r = [IntPtr]::Zero
+      [void][W.U]::SendMessageTimeout($menu, ${MN_SELECTITEM}, [IntPtr]${MENU_PREFERENCES_POSITION}, [IntPtr]::Zero, 2, 5000, [ref]$r)
+      $chosen = [W.U]::PostMessage($menu, ${WM_KEYDOWN}, [IntPtr]${VK_RETURN}, [IntPtr]::Zero)
       if ($chosen -and $state -ne [uint32]::MaxValue) { $state; break }
     }
   `);
