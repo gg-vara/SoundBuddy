@@ -2,6 +2,25 @@
 
 Each section becomes the notes of its GitHub release, and of the update that installed copies download (see `cmake/velopack/vpk.cmake`).
 
+## 0.20.0
+
+> **Unsigned build** : this installer is not code-signed yet. Windows SmartScreen may block it ("Windows protected your PC") : choose **More info**, then **Run anyway**.
+
+### Added
+
+- The library can be checked without sending it : SoundBuddy tells how many tracks are ready, and which ones are incomplete
+- Albums stand on a shelf, those to fix on one side, those ready or online on the other : choosing one lists its tracks, with what is missing in each. They can be narrowed down to a missing detail, or to a genre
+- The bar at the bottom tells the time into the track played, and how long it is
+- The window tells what a click did when nothing else shows it : opened in the browser, or checked again with nothing new
+- The preferences tell the theme and the language, both following the system
+
+### Changed
+
+- The whole window has a new look, light or dark, for small windows as well
+- iTunes is shown as a source of music, for the library and for what is played
+- Preferences and About are laid out again, and whatever opens the browser has the icon of an external link
+- When the library cannot be read or sent, the reason comes with what to do about it, and the last check is kept from one launch to the next
+
 ## 0.15.2
 
 > **Unsigned build** : this installer is not code-signed yet. Windows SmartScreen may block it ("Windows protected your PC") : choose **More info**, then **Run anyway**.
