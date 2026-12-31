@@ -912,6 +912,13 @@ mark {
   margin-left: 6px;
   color: #cdb6be;
 }
+/* of the same width all along : what is around stays in place */
+.now .times {
+  flex: none;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #cdb6be;
+}
 .now .name-badge {
   color: #fff;
 }
@@ -1387,6 +1394,10 @@ th {
 
 /* a narrow window : icons do without their words, still told by their title */
 @media (max-width: 600px) {
+  /* told by the sources already : room for the artist */
+  .now .name-badge {
+    display: none;
+  }
   .tally .facts > span:nth-child(n + 4) {
     display: none;
   }

@@ -261,9 +261,23 @@ export function isTrack(shout: Shout | null): shout is Shout & { name: string } 
   return !!shout?.name;
 }
 
-// position in the track, from 0 to 1, "elapsed" milliseconds after the shout while playing
+// seconds into the track, "elapsed" milliseconds after the shout while playing. Null without a track or its duration
+export function trackTime(shout: Shout | null, elapsed: number): { position: number; duration: number } | null {
+  if (!isTrack(shout) || !shout.duration) return null;
+  const position = ((shout.playerPositionMS ?? 0) + (shout.playerState ? elapsed : 0)) / 1000;
+  return { position: Math.min(shout.duration, Math.max(0, position)), duration: shout.duration };
+}
+
+// position in the track, from 0 to 1
 export function trackProgress(shout: Shout | null, elapsed: number): number {
-  if (!isTrack(shout) || !shout.duration) return 0;
-  const position = (shout.playerPositionMS ?? 0) + (shout.playerState ? elapsed : 0);
-  return Math.min(1, Math.max(0, position / 1000 / shout.duration));
+  const time = trackTime(shout, elapsed);
+  return time ? time.position / time.duration : 0;
+}
+
+// as players write it : 0:48, 12:05, 1:02:03
+export function clock(seconds: number): string {
+  const whole = Math.floor(seconds);
+  const [hours, minutes, rest] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+  return hours ? `${hours}:${twoDigits(minutes)}:${twoDigits(rest)}` : `${minutes}:${twoDigits(rest)}`;
 }

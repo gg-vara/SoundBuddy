@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { describe, expect, test } from 'bun:test';
-import { appendLog, applyEvent, fromNativeState, type LogMessage, maxLogEntries, trackProgress } from '../src/state';
+import { appendLog, applyEvent, clock, fromNativeState, type LogMessage, maxLogEntries, trackProgress, trackTime } from '../src/state';
 import { nativeState } from './fixtures';
 
 const message = (text: string): LogMessage => ({ text, kind: 'standard', time: 0 });
@@ -105,6 +105,18 @@ describe('trackProgress', () => {
   test('position over duration, going on while playing', () => {
     expect(trackProgress(shout, 0)).toBe(0.25);
     expect(trackProgress(shout, 10_000)).toBe(0.35);
+  });
+
+  test('its time goes on as well, never past the end', () => {
+    expect(trackTime(shout, 10_000)).toEqual({ position: 35, duration: 100 });
+    expect(trackTime(shout, 1_000_000)).toEqual({ position: 100, duration: 100 });
+    expect(trackTime({ ...shout, playerState: false }, 10_000)).toEqual({ position: 25, duration: 100 });
+    expect(trackTime({ ...shout, duration: 0 }, 0)).toBeNull();
+    expect(trackTime(null, 0)).toBeNull();
+  });
+
+  test('times are written as players do', () => {
+    expect([0, 48.9, 60, 725, 3723].map(clock)).toEqual(['0:00', '0:48', '1:00', '12:05', '1:02:03']);
   });
 
   test('stays still while paused, and within bounds', () => {

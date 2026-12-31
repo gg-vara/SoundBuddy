@@ -7,7 +7,7 @@ import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { animate, settle } from '../animations';
 import { t } from '../i18n';
 import { regionState } from '../machine';
-import { isTrack, sourceFor, trackProgress } from '../state';
+import { clock, isTrack, sourceFor, trackProgress, trackTime } from '../state';
 import { loaded, type View } from '../view';
 import { Badge } from './Badge';
 import { Icon } from './Icon';
@@ -37,14 +37,15 @@ export function NowPlaying(props: { view: View }) {
   });
 
   // time since the last shout, ticking while playing
-  const [elapsed, setElapsed] = createSignal(0);
+  const [now, setNow] = createSignal(0);
+  const receivedAt = createMemo(() => (shout() ? Date.now() : 0));
+  // known along with the shout : a new track never shows the time of the last one
+  const elapsed = createMemo(() => Math.max(0, now() - receivedAt()));
   createEffect(
-    () => [shout(), playing()] as const,
+    () => [receivedAt(), playing()] as const,
     ([, isPlaying]) => {
-      setElapsed(0);
       if (!isPlaying) return;
-      const received = Date.now();
-      const timer = setInterval(() => setElapsed(Date.now() - received), 1000);
+      const timer = setInterval(() => setNow(Date.now()), 1000);
       return () => clearInterval(timer);
     },
   );
@@ -53,6 +54,11 @@ export function NowPlaying(props: { view: View }) {
   const progress = createMemo<{ position: number; back: boolean }>(previous => {
     const position = trackProgress(shout(), elapsed());
     return { position, back: position < (previous?.position ?? 0) };
+  });
+
+  const times = createMemo(() => {
+    const time = trackTime(shout(), elapsed());
+    return time && `${clock(time.position)} / ${clock(time.duration)}`;
   });
 
   // only the arrival of a new title animates : the content is never left hidden
@@ -81,6 +87,9 @@ export function NowPlaying(props: { view: View }) {
       <div class="meta" ref={meta}>
         <strong>{title()}</strong> <span class="details">{details()}</span>
       </div>
+      <Show when={times()}>
+        <span class="times">{times()}</span>
+      </Show>
       <Show when={isTrack(shout())}>
         <Badge kind="source" name={sourceFor(data(), 'listening')} title={t('Via %1', sourceFor(data(), 'listening'))} />
       </Show>
