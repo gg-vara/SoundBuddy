@@ -4,6 +4,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstddef>
 #include <functional>
 #include <stop_token>
 #include <string>
@@ -12,18 +13,28 @@
 #include "src/settings/AppSettings.h"
 #include "src/workers/base/Message.h"
 
-// Exports the music library (JSON, compressed), then uploads it to the platform, on its own thread
+// Exports the music library (JSON), then uploads it to the platform (compressed) if asked to, on its own thread
 class FeederThread {
  public:
+    // checking stays on this computer
+    enum class Goal { Check, Send };
+
+    // what the export found
+    struct LibraryCounts {
+        std::size_t tracks = 0;   // exported
+        std::size_t leftOut = 0;  // missing metadata
+    };
+
     // called on the feeder's thread
     struct Callbacks {
         workers::MessageSink onMessage;
-        std::function<void()> onFilesGenerated;  // library export and warnings written
+        std::function<void(const LibraryCounts&)> onFilesGenerated;  // library export and warnings written
+        std::function<void()> onSent;                                // the platform has the library
         std::function<void()> onFinished;
     };
 
     // starts right away
-    FeederThread(AppSettings::ConnectivityInfos connectivityInfos, Callbacks callbacks);
+    FeederThread(AppSettings::ConnectivityInfos connectivityInfos, Goal goal, Callbacks callbacks);
 
     // stops : an upload in progress is aborted, a library export in progress finishes first
     ~FeederThread();
@@ -32,6 +43,7 @@ class FeederThread {
 
  private:
     const AppSettings::ConnectivityInfos _connectivityInfos;
+    const Goal _goal;
     const Callbacks _callbacks;
     std::atomic<bool> _running { true };
 

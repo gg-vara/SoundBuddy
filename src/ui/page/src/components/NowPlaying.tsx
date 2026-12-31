@@ -1,27 +1,44 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// What the music app plays : a new title springs in, the position goes on while playing
-import { Music } from 'lucide';
+// What the music app plays, always at the bottom of the window : a new title springs in, the position goes on while playing
+import { CircleStop, Music, Radio } from 'lucide';
 import { createEffect, createMemo, createSignal } from 'solid-js';
 import { animate, bouncy } from '../animations';
 import { t } from '../i18n';
-import { isTrack, type Shout, trackProgress } from '../state';
+import { regionState } from '../machine';
+import { isTrack, trackProgress } from '../state';
+import { loaded, type View } from '../view';
 import { Icon } from './Icon';
 
-export function NowPlaying(props: { shout: Shout | null }) {
-  const title = createMemo(() => (isTrack(props.shout) ? props.shout.name : t('Nothing playing')));
+export function NowPlaying(props: { view: View }) {
+  const data = () => loaded(props.view);
+  const worker = createMemo(() => regionState(props.view.snapshot(), 'shout'));
+  const waiting = () => worker() === 'starting' || worker() === 'stopping';
+  const sharing = createMemo(() => worker() === 'running' || worker() === 'stopping');
+  const shout = createMemo(() => (sharing() ? data().nowPlaying : null));
+
+  const title = createMemo(() => {
+    const played = shout();
+    if (isTrack(played)) return played.name;
+    return sharing() ? t('Nothing playing') : t('Not sharing what you play');
+  });
   const details = () => {
-    const shout = props.shout;
-    if (!isTrack(shout)) return '';
-    return [shout.artist, shout.album, shout.year || null].filter(Boolean).join(' · ');
+    const played = shout();
+    if (isTrack(played)) return [played.artist, played.album].filter(Boolean).join(', ');
+    // what it waits for, or why it stopped
+    const last = data().logs.shout.at(-1);
+    return last && (sharing() || last.kind === 'issue') ? last.text : '';
   };
-  const playing = createMemo(() => isTrack(props.shout) && props.shout.playerState === true);
+  const playing = createMemo(() => {
+    const played = shout();
+    return isTrack(played) && played.playerState === true;
+  });
 
   // time since the last shout, ticking while playing
   const [elapsed, setElapsed] = createSignal(0);
   createEffect(
-    () => [props.shout, playing()] as const,
+    () => [shout(), playing()] as const,
     ([, isPlaying]) => {
       setElapsed(0);
       if (!isPlaying) return;
@@ -33,7 +50,6 @@ export function NowPlaying(props: { shout: Shout | null }) {
 
   // only the arrival of a new title animates : the content is never left hidden
   let meta!: HTMLDivElement;
-  let cover!: HTMLDivElement;
   createEffect(
     title,
     () => {
@@ -45,29 +61,28 @@ export function NowPlaying(props: { shout: Shout | null }) {
         ],
         bouncy,
       );
-      animate(cover, [{ transform: 'scale(.8) rotate(-8deg)' }, { transform: 'none' }], bouncy);
     },
     { defer: true },
   );
 
   return (
-    <div class="now" title={isTrack(props.shout) ? `${title()} — ${t(playing() ? 'playing' : 'paused')}` : ''}>
-      <div class="cover" ref={cover}>
-        <Icon icon={Music} />
+    <footer class="now" title={isTrack(shout()) ? `${title()} — ${t(playing() ? 'playing' : 'paused')}` : ''}>
+      <div class="progress">
+        <div style={{ width: `${(trackProgress(shout(), elapsed()) * 100).toFixed(2)}%` }} />
       </div>
+      <Icon icon={Music} />
       <div class="meta" ref={meta}>
-        <div class="title">{title()}</div>
-        <div class="sub">{details()}</div>
-        <div class="progress">
-          <div style={{ width: `${(trackProgress(props.shout, elapsed()) * 100).toFixed(2)}%` }} />
-        </div>
+        <strong>{title()}</strong> <span class="details">{details()}</span>
       </div>
-      <div class={{ bars: true, on: playing() }} aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-    </div>
+      <button
+        type="button"
+        class="link"
+        disabled={waiting()}
+        onClick={() => props.view.send(worker() === 'running' ? { type: 'ui.stop', tab: 'shout' } : { type: 'ui.start', tab: 'shout' })}
+      >
+        <Icon icon={sharing() ? CircleStop : Radio} />
+        <span>{sharing() ? t('Stop sharing') : t('Share what I play')}</span>
+      </button>
+    </footer>
   );
 }

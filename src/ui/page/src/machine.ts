@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// States of the page : loading, then in parallel the two workers, the menu and the panels.
+// States of the page : loading, then in parallel the two workers, the shelf, the menu and the panels.
 // The data shown comes from the application (see state.ts); the regions only follow what the user asked for meanwhile,
 // so that a click is not repeated while the application has not answered yet. Tested in tests/machine.test.ts
 import { assign, fromPromise, type SnapshotFrom, setup } from 'xstate';
@@ -9,6 +9,7 @@ import type { CommandName, Native } from './native';
 import {
   applyEvent,
   fromNativeState,
+  type Library,
   type NativeEvent,
   type NativeState,
   type PageData,
@@ -26,6 +27,7 @@ export interface PageContext extends PageInput {
   data: PageData | null; // once loaded
   pending: NativeEvent[]; // received while loading
   report: WarningsReport; // last warnings read
+  reportOf: Library | null; // the library whose warnings the shelf asked for
   error: string | null; // loading failed
 }
 
@@ -33,6 +35,7 @@ export type PageEvent =
   | { type: 'native.event'; event: NativeEvent }
   | { type: 'ui.start'; tab: Tab }
   | { type: 'ui.stop'; tab: Tab }
+  | { type: 'ui.check' }
   | { type: 'ui.command'; name: CommandName; argument?: unknown }
   | { type: 'ui.openMenu' }
   | { type: 'ui.closeMenu' }
@@ -58,6 +61,7 @@ export const pageMachine = setup({
     isStopped: ({ context }, params: { tab: Tab }) => context.data?.running[params.tab] === false,
     isTab: ({ event }, params: { tab: Tab }) => (event.type === 'ui.start' || event.type === 'ui.stop') && event.tab === params.tab,
     isPanel: ({ event }, params: { panel: PanelName }) => event.type === 'ui.openPanel' && event.panel === params.panel,
+    isShelfOutdated: ({ context }) => context.data !== null && context.data.library !== context.reportOf,
     isRequested: ({ context }, params: { panel: PanelName }) => context.data?.requestedPanel === params.panel,
   },
   actions: {
@@ -77,7 +81,7 @@ export const pageMachine = setup({
   },
 }).createMachine({
   id: 'page',
-  context: ({ input }) => ({ ...input, data: null, pending: [], report: [], error: null }),
+  context: ({ input }) => ({ ...input, data: null, pending: [], report: [], reportOf: null, error: null }),
   initial: 'loading',
   states: {
     loading: {
@@ -152,6 +156,7 @@ export const pageMachine = setup({
                   target: 'starting',
                   actions: { type: 'command', params: { name: 'runFeeder' } },
                 },
+                'ui.check': { target: 'starting', actions: { type: 'command', params: { name: 'checkLibrary' } } },
               },
             },
             starting: {
@@ -160,6 +165,23 @@ export const pageMachine = setup({
             },
             running: {
               always: { guard: { type: 'isStopped', params: { tab: 'feeder' } }, target: 'idle' },
+            },
+          },
+        },
+
+        // the tracks left out are read again each time the library is
+        shelf: {
+          initial: 'shown',
+          states: {
+            shown: { always: { guard: 'isShelfOutdated', target: 'loading' } },
+            loading: {
+              entry: assign({ reportOf: ({ context }) => context.data?.library ?? null }),
+              invoke: {
+                src: 'loadWarnings',
+                input: ({ context }) => ({ native: context.native, texts: context.texts }),
+                onDone: { target: 'shown', actions: assign({ report: ({ event }) => event.output }) },
+                onError: 'shown',
+              },
             },
           },
         },
@@ -203,12 +225,14 @@ export const pageMachine = setup({
               { guard: { type: 'isPanel', params: { panel: 'preferences' } }, target: '.preferences' },
               { guard: { type: 'isPanel', params: { panel: 'warnings' } }, target: '.warnings' },
               { guard: { type: 'isPanel', params: { panel: 'about' } }, target: '.about' },
+              { guard: { type: 'isPanel', params: { panel: 'log' } }, target: '.log' },
             ],
             'ui.closePanel': '.closed',
           },
           states: {
             closed: { id: 'panelClosed' },
             about: {},
+            log: {},
             preferences: {},
             warnings: {
               initial: 'loading',
@@ -238,7 +262,7 @@ export type WorkerState = 'idle' | 'starting' | 'running' | 'stopping';
 // state of a region of "ready", or null while not ready
 export function regionState(snapshot: PageSnapshot, region: 'shout' | 'feeder'): WorkerState | null;
 export function regionState(snapshot: PageSnapshot, region: 'menu'): 'closed' | 'open' | null;
-export function regionState(snapshot: PageSnapshot, region: 'panel'): 'closed' | 'preferences' | 'warnings' | 'about' | null;
+export function regionState(snapshot: PageSnapshot, region: 'panel'): 'closed' | PanelName | null;
 export function regionState(snapshot: PageSnapshot, region: 'shout' | 'feeder' | 'menu' | 'panel'): string | null {
   const { value } = snapshot;
   if (typeof value !== 'object' || !('ready' in value)) return null;

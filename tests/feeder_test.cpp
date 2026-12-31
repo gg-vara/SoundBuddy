@@ -40,10 +40,11 @@ struct Report {
                     messages.push_back(message);
                 },
             .onFilesGenerated =
-                [this] {
+                [this](const FeederThread::LibraryCounts& /*counts*/) {
                     const std::scoped_lock lock { mutex };
                     filesGenerated = true;
                 },
+            .onSent = {},
             .onFinished =
                 [this] {
                     const std::scoped_lock lock { mutex };
@@ -85,7 +86,7 @@ int main() {
     // full run, against a closed port
     {
         Report report;
-        const FeederThread feeder { connectedTo("http://127.0.0.1:9"), report.callbacks() };
+        const FeederThread feeder { connectedTo("http://127.0.0.1:9"), FeederThread::Goal::Send, report.callbacks() };
 
         CHECK(report.waitUntil([&] { return report.finished; }, 60s), "run finished");
         CHECK(!feeder.isRunning(), "no longer running");
@@ -110,7 +111,7 @@ int main() {
         Report report;
         auto start = std::chrono::steady_clock::now();
         {
-            const FeederThread feeder { connectedTo("http://10.255.255.1"), report.callbacks() };
+            const FeederThread feeder { connectedTo("http://10.255.255.1"), FeederThread::Goal::Send, report.callbacks() };
             const auto sending = std::string { i18n::tr("Sending... Waiting for response.") };
             CHECK(
                 report.waitUntil([&] { return !report.messages.empty() && report.messages.back().text == sending; }, 60s), "upload started"

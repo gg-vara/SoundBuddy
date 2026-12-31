@@ -106,6 +106,7 @@ int main(int argc, char* argv[]) {
     events.push_back(ui::page::nowPlayingEvent({}));
     events.push_back(ui::page::settingsEvent(settings, /*canOpenPlatform=*/true));
     events.push_back(ui::page::warningsEvent(/*hasWarnings=*/true));
+    events.push_back(ui::page::libraryEvent({ .tracks = 12, .leftOut = 3, .sent = true }));
     events.push_back(ui::page::updateEvent(/*searching=*/true, std::nullopt));
     using Kind = ui::page::UpdateResult::Kind;
     for (const auto kind : { Kind::Ready, Kind::UpToDate, Kind::NotInstalled, Kind::Failed }) {
@@ -140,6 +141,7 @@ int main(int argc, char* argv[]) {
         .settings = settings,
         .canOpenPlatform = true,
         .hasWarnings = true,
+        .library = ui::page::Library { .tracks = 12, .leftOut = 3, .sent = false },
         .searchingUpdates = true,
         .updateResult = ui::page::UpdateResult { .kind = Kind::Failed, .version = {}, .error = "Error" },
         .login = { .waiting = true, .url = "https://example.com/api/auth/oauth2/authorize", .error = {} },

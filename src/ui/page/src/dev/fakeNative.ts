@@ -4,6 +4,7 @@
 // Stand-in for the application, to work on the page in a browser (bun run dev) : plays the workers' messages
 import type { Native } from '../native';
 import type { LogMessage, NativeEvent, NativeState, Shout, Tab } from '../state';
+import { sampleReport } from './sampleLibrary';
 
 const tracks: Shout[] = [
   {
@@ -57,6 +58,7 @@ export function fakeNative(): Native {
     },
     canOpenPlatform: true,
     hasWarnings: true,
+    library: null,
     searchingUpdates: false,
     updateResult: null,
     login: { waiting: false, url: '', error: '' },
@@ -67,10 +69,7 @@ export function fakeNative(): Native {
 
   return {
     ready: async () => state,
-    warnings: async () => [
-      { Name: 'Song A', Artist: '', Album: 'Album A' },
-      { Name: 'Song B', Artist: 'Someone', Album: '' },
-    ],
+    warnings: async () => sampleReport,
     command(name, argument) {
       console.info('command', name, argument);
       switch (name) {
@@ -90,21 +89,15 @@ export function fakeNative(): Native {
           log('shout', 'Stopped watching iTunes, ending session.');
           setTimeout(() => send({ type: 'run', tab: 'shout', running: false, newLog: false }), 300);
           break;
-        case 'runFeeder': {
+        case 'checkLibrary':
+        case 'runFeeder':
           send({ type: 'run', tab: 'feeder', running: true, newLog: true });
           log('feeder', 'Collecting tracks infos...');
-          let percent = 0;
-          const timer = setInterval(() => {
-            percent += 10;
-            log('feeder', `${percent} %`, 'standard', percent > 10);
-            if (percent < 100) return;
-            clearInterval(timer);
-            log('feeder', '3 tracks without an album', 'warning');
-            log('feeder', 'An error occured while sending tracks infos to SoundVitrine platform : refused', 'issue');
+          setTimeout(() => {
+            send({ type: 'library', library: { tracks: 11_916, leftOut: sampleReport.length, sent: name === 'runFeeder' } });
             send({ type: 'run', tab: 'feeder', running: false, newLog: false });
-          }, 150);
+          }, 700);
           break;
-        }
         case 'setAutoRunShout':
           state.settings = { ...state.settings, autoRunShout: argument === true };
           send({ type: 'settings', settings: state.settings, canOpenPlatform: true });

@@ -30,8 +30,9 @@
 #include "src/workers/base/Message.h"
 #include "version.h"
 
-FeederThread::FeederThread(AppSettings::ConnectivityInfos connectivityInfos, Callbacks callbacks) :
+FeederThread::FeederThread(AppSettings::ConnectivityInfos connectivityInfos, Goal goal, Callbacks callbacks) :
     _connectivityInfos(std::move(connectivityInfos)),
+    _goal(goal),
     _callbacks(std::move(callbacks)),
     _worker([this](const std::stop_token& stop) {
         crash::nameThread("feeder");
@@ -119,8 +120,8 @@ void FeederThread::_feed(const std::stop_token& stop) {
     _say(tr("Parsing done !"));
     _say(tr("OK, output file is ready for breakfast !"));
 
-    if (_callbacks.onFilesGenerated) _callbacks.onFilesGenerated();
-    if (stop.stop_requested()) return;
+    if (_callbacks.onFilesGenerated) _callbacks.onFilesGenerated({ .tracks = json.tracksCount(), .leftOut = json.warningsCount() });
+    if (_goal == Goal::Check || stop.stop_requested()) return;
 
     _say(tr("Now we try to compress it..."));
 
@@ -165,5 +166,6 @@ void FeederThread::_feed(const std::stop_token& stop) {
         const auto answer = json::parse(response.body);
         const auto changed = json::boolean(yyjson_obj_get(json::root(answer), "changed"), /*fallback=*/true);
         _say(tr(changed ? "Your library is online, bon appétit !" : "Your library online is already up to date."));
+        if (_callbacks.onSent) _callbacks.onSent();
     }
 }

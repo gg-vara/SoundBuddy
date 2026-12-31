@@ -38,7 +38,7 @@ constexpr UINT trayIconMessage = WM_APP + 2;
 
 // size of the window, in pixels at 96 DPI
 constexpr int defaultWidth = 760;
-constexpr int defaultHeight = 600;
+constexpr int defaultHeight = 680;
 constexpr int minimumWidth = 480;
 constexpr int minimumHeight = 400;
 

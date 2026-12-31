@@ -153,8 +153,11 @@ void Controller::command(std::string_view request) {
         case page::Command::StopShouts:
             _stopShouts();
             break;
+        case page::Command::CheckLibrary:
+            _runFeeder(FeederThread::Goal::Check);
+            break;
         case page::Command::RunFeeder:
-            _runFeeder();
+            _runFeeder(FeederThread::Goal::Send);
             break;
         case page::Command::SetAutoRunShout:
             _setAutoRunShout(json::boolean(call.argument));
@@ -211,6 +214,7 @@ std::string Controller::_state(yyjson_val* translationKeys) {
         .settings = _shownSettings(),
         .canOpenPlatform = _canOpenPlatform(),
         .hasWarnings = hasWarnings(),
+        .library = _library,
         .searchingUpdates = _searchingUpdates,
         .updateResult = _updateResult,
         .login = _login,
@@ -364,18 +368,35 @@ void Controller::_stopShouts() {
     }
 }
 
-void Controller::_runFeeder() {
+void Controller::_runFeeder(FeederThread::Goal goal) {
     // the previous run stops first
     _feederWorker.reset();
 
+    _feederGoal = goal;
     const auto run = _runStarted(Tab::Feeder);
 
     _feederWorker = std::make_unique<FeederThread>(
-        _appSettings.getConnectivityInfos(), FeederThread::Callbacks {
-                                                 .onMessage = _messageSink(Tab::Feeder),
-                                                 .onFilesGenerated = [this] { post([this] { _sendWarnings(); }); },
-                                                 .onFinished = [this, run] { post([this, run] { _runFinished(Tab::Feeder, run); }); },
-                                             }
+        _appSettings.getConnectivityInfos(), goal,
+        FeederThread::Callbacks {
+            .onMessage = _messageSink(Tab::Feeder),
+            .onFilesGenerated =
+                [this](const FeederThread::LibraryCounts& counts) {
+                    post([this, counts] {
+                        _library = page::Library { .tracks = counts.tracks, .leftOut = counts.leftOut, .sent = false };
+                        _sendLibrary();
+                        _sendWarnings();
+                    });
+                },
+            .onSent =
+                [this] {
+                    post([this] {
+                        if (!_library) return;
+                        _library->sent = true;
+                        _sendLibrary();
+                    });
+                },
+            .onFinished = [this, run] { post([this, run] { _runFinished(Tab::Feeder, run); }); },
+        }
     );
 }
 
@@ -486,7 +507,7 @@ void Controller::_onConnectivityChanged() {
     // workers restart with the new connectivity infos
     _runHeartbeat();
     if (_shoutWorker && _shoutWorker->isRunning()) _runShouts();
-    if (_feederWorker && _feederWorker->isRunning()) _runFeeder();
+    if (_feederWorker && _feederWorker->isRunning()) _runFeeder(_feederGoal);
 }
 
 //
@@ -579,6 +600,10 @@ void Controller::_sendSettings() {
 
 void Controller::_sendLogin() {
     _shell.sendToPage(page::loginEvent(_login));
+}
+
+void Controller::_sendLibrary() {
+    if (_library) _shell.sendToPage(page::libraryEvent(*_library));
 }
 
 void Controller::_sendWarnings() {

@@ -159,4 +159,36 @@ describe('menu and panels', () => {
     page.send({ type: 'ui.closePanel' });
     expect(regionState(page.getSnapshot(), 'panel')).toBe('closed');
   });
+
+  test('the log opens', async () => {
+    const { page } = await loadedPage();
+    page.send({ type: 'ui.openPanel', panel: 'log' });
+    expect(regionState(page.getSnapshot(), 'panel')).toBe('log');
+  });
+});
+
+describe('library', () => {
+  test('a check is asked once, and does not send', async () => {
+    const { page, native } = await loadedPage();
+    page.send({ type: 'ui.check' });
+    page.send({ type: 'ui.check' });
+    expect(regionState(page.getSnapshot(), 'feeder')).toBe('starting');
+    expect(native.commands).toEqual([['checkLibrary', null]]);
+  });
+
+  test('each reading of the library brings its warnings', async () => {
+    let report = [{ Name: 'First', Album: '' }];
+    const native = { ...fakeNative(), warnings: () => Promise.resolve(report) };
+    const { page, receive } = await loadedPage(nativeState(), native);
+    expect(page.getSnapshot().context.report).toEqual([]);
+
+    receive({ type: 'library', library: { tracks: 1, leftOut: 1, sent: false } });
+    await waitFor(page, snapshot => snapshot.context.report.length > 0);
+    expect(page.getSnapshot().context.report).toEqual(report);
+
+    report = [{ Name: 'Second', Album: '' }];
+    receive({ type: 'library', library: { tracks: 1, leftOut: 1, sent: false } });
+    await waitFor(page, snapshot => snapshot.context.report[0]?.Name === 'Second');
+    expect(page.getSnapshot().context.data?.library?.tracks).toBe(1);
+  });
 });

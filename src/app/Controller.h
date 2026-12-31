@@ -108,6 +108,7 @@ class Controller {
     TabState _feederTab;
     heartbeat::Status _status { .text = {}, .connectivity = heartbeat::Connectivity::Checking };
     std::string _nowPlaying;  // last shout, as JSON
+    std::optional<page::Library> _library;
     TrayState::Dot _trayDot = TrayState::Dot::None;
     bool _searchingUpdates = false;
     std::optional<page::UpdateResult> _updateResult;
@@ -118,6 +119,7 @@ class Controller {
     // workers, stopped by the destructor : the watcher, which hands shouts to the uploader, stops first
     std::unique_ptr<HeartbeatThread> _heartbeatWorker;
     std::unique_ptr<FeederThread> _feederWorker;
+    FeederThread::Goal _feederGoal = FeederThread::Goal::Check;  // of the last run
     std::unique_ptr<ShoutUploader> _shoutUploader;
     std::unique_ptr<ShoutWatcher> _shoutWorker;
     UpdateChecker _updateChecker;
@@ -132,7 +134,7 @@ class Controller {
     void _runHeartbeat();
     void _runShouts();
     void _stopShouts();
-    void _runFeeder();
+    void _runFeeder(FeederThread::Goal goal);
 
     // settings
     void _connect(std::string hostUrl);
@@ -158,6 +160,7 @@ class Controller {
     void _runFinished(Tab tab, int run);
     void _sendSettings();
     void _sendLogin();
+    void _sendLibrary();
     void _sendWarnings();
     void _sendUpdate();
 

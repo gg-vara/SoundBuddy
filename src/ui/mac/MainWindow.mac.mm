@@ -41,7 +41,7 @@ namespace {
 // menu bar item's menu
 // size of the window, in points
 constexpr CGFloat defaultWidth = 760;
-constexpr CGFloat defaultHeight = 600;
+constexpr CGFloat defaultHeight = 680;
 constexpr CGFloat minimumWidth = 480;
 constexpr CGFloat minimumHeight = 400;
 

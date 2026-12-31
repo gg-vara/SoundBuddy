@@ -31,6 +31,7 @@ export function nativeState(changes: Partial<NativeState> = {}): NativeState {
     },
     canOpenPlatform: true,
     hasWarnings: false,
+    library: null,
     searchingUpdates: false,
     updateResult: null,
     login: { waiting: false, url: '', error: '' },

@@ -86,6 +86,12 @@ export function PreferencesSheet(props: { view: View }) {
           >
             {t('Launch %1 at system boot', data().app.name)}
           </Toggle>
+          <Toggle
+            checked={data().settings.autoRunShout}
+            onChange={checked => props.view.send({ type: 'ui.command', name: 'setAutoRunShout', argument: checked })}
+          >
+            {t('Start sharing what I play at app launch')}
+          </Toggle>
         </fieldset>
         <div class="actions">
           <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.closePanel' })}>

@@ -619,6 +619,31 @@ test(
 );
 
 test(
+  'checks the given library without sending anything, then sends it',
+  async () => {
+    const app = await start();
+    await logIn(app);
+    expect((await app.query('ready', [])).library).toBeNull();
+
+    app.messages.length = 0;
+    await app.command('checkLibrary');
+    await feedEnd(app);
+    const checked = (await app.query('ready', [])).library;
+    expect(checked.tracks).toBeGreaterThan(0);
+    expect(checked.sent).toBe(false);
+    expect((await app.query('warnings')).length).toBe(checked.leftOut);
+    expect(received.some(request => request.path === '/api/v1/me/library')).toBe(false);
+
+    app.messages.length = 0;
+    await app.command('runFeeder');
+    await feedEnd(app);
+    expect((await app.query('ready', [])).library).toEqual({ ...checked, sent: true });
+    expect(received.some(request => request.path === '/api/v1/me/library')).toBe(true);
+  },
+  TIMEOUT_MS,
+);
+
+test(
   'without --library, the feed fails rather than reading the real library',
   async () => {
     const app = await start(dataFolder(), false);

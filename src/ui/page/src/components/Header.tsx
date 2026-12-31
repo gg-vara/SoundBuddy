@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { Ellipsis, ExternalLink, FolderOpen, Info, Music, Power, Settings, TriangleAlert } from 'lucide';
+import { Ellipsis, ExternalLink, FolderOpen, Info, Power, ScrollText, Settings, TriangleAlert } from 'lucide';
 import { createEffect, createMemo, Show } from 'solid-js';
 import { animate, bouncy } from '../animations';
 import { t } from '../i18n';
@@ -20,18 +20,14 @@ export function Header(props: { view: View }) {
 
   return (
     <header>
-      <div class="logo">
-        <Icon icon={Music} />
-      </div>
-      <h1>{data().app.name}</h1>
-      <Show when={data().app.debug}>
-        <span class="badge">DEBUG</span>
-      </Show>
-      <div class="spacer" />
       <div class="pill" data-state={status().connectivity} title={status().text} ref={pill}>
         <span class="dot" />
         <span class="pill-text">{status().text}</span>
       </div>
+      <div class="spacer" />
+      <Show when={data().app.debug}>
+        <span class="badge">Debug</span>
+      </Show>
       <button
         type="button"
         class="icon-button"
@@ -92,6 +88,10 @@ function Menu(props: { view: View }) {
         >
           <Icon icon={TriangleAlert} />
           {t('Read latest upload warnings report')}
+        </button>
+        <button type="button" role="menuitem" onClick={() => props.view.send({ type: 'ui.openPanel', panel: 'log' })}>
+          <Icon icon={ScrollText} />
+          {t('Show the log')}
         </button>
         <button type="button" role="menuitem" onClick={() => props.view.send({ type: 'ui.command', name: 'openDataFolder' })}>
           <Icon icon={FolderOpen} />

@@ -156,6 +156,17 @@ yyjson_mut_val* updateResultValue(yyjson_mut_doc* doc, const std::optional<Updat
     return value;
 }
 
+// null if it was not read yet
+yyjson_mut_val* libraryValue(yyjson_mut_doc* doc, const std::optional<Library>& library) {
+    if (!library) return yyjson_mut_null(doc);
+
+    auto* const value = yyjson_mut_obj(doc);
+    yyjson_mut_obj_add_uint(doc, value, "tracks", library->tracks);
+    yyjson_mut_obj_add_uint(doc, value, "leftOut", library->leftOut);
+    yyjson_mut_obj_add_bool(doc, value, "sent", library->sent);
+    return value;
+}
+
 yyjson_mut_val* tabValue(yyjson_mut_doc* doc, const TabState& tab) {
     auto* const value = yyjson_mut_obj(doc);
     yyjson_mut_obj_add_bool(doc, value, "running", tab.running);
@@ -223,6 +234,7 @@ std::string state(const State& state) {
     yyjson_mut_obj_add_val(doc, root, "settings", settingsValue(doc, state.settings));
     yyjson_mut_obj_add_bool(doc, root, "canOpenPlatform", state.canOpenPlatform);
     yyjson_mut_obj_add_bool(doc, root, "hasWarnings", state.hasWarnings);
+    yyjson_mut_obj_add_val(doc, root, "library", libraryValue(doc, state.library));
     yyjson_mut_obj_add_bool(doc, root, "searchingUpdates", state.searchingUpdates);
     yyjson_mut_obj_add_val(doc, root, "updateResult", updateResultValue(doc, state.updateResult));
     yyjson_mut_obj_add_val(doc, root, "login", loginValue(doc, state.login));
@@ -273,6 +285,12 @@ std::string warningsEvent(bool hasWarnings) {
     const auto changed = event("warnings");
     yyjson_mut_obj_add_bool(changed.doc(), changed.root(), "hasWarnings", hasWarnings);
     return changed.write();
+}
+
+std::string libraryEvent(const Library& library) {
+    const auto read = event("library");
+    yyjson_mut_obj_add_val(read.doc(), read.root(), "library", libraryValue(read.doc(), library));
+    return read.write();
 }
 
 std::string updateEvent(bool searching, const std::optional<UpdateResult>& result) {

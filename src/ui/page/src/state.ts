@@ -6,7 +6,7 @@
 export type Tab = 'shout' | 'feeder';
 export type MessageKind = 'standard' | 'warning' | 'issue';
 export type Connectivity = 'refused' | 'unreachable' | 'checking' | 'connected';
-export type PanelName = 'preferences' | 'warnings' | 'about';
+export type PanelName = 'preferences' | 'warnings' | 'about' | 'log';
 
 export interface LogMessage {
   text: string;
@@ -70,6 +70,13 @@ export interface UpdateResult {
 // tracks of the latest library export missing metadata : column => value, empty when missing
 export type WarningsReport = Record<string, string>[];
 
+// the music library, as last read
+export interface Library {
+  tracks: number; // ready for the platform
+  leftOut: number; // missing metadata : those of the warnings report
+  sent: boolean; // the platform has it
+}
+
 // the whole state, answering the "ready" query
 export interface NativeState {
   app: AppInfo;
@@ -80,6 +87,7 @@ export interface NativeState {
   settings: Settings;
   canOpenPlatform: boolean;
   hasWarnings: boolean;
+  library: Library | null; // once read
   searchingUpdates: boolean;
   updateResult: UpdateResult | null;
   login: Login;
@@ -93,6 +101,7 @@ export type NativeEvent =
   | { type: 'nowPlaying'; shout: Shout | null }
   | { type: 'settings'; settings: Settings; canOpenPlatform: boolean }
   | { type: 'warnings'; hasWarnings: boolean }
+  | { type: 'library'; library: Library }
   | { type: 'update'; searching: boolean; result: UpdateResult | null }
   | { type: 'panel'; panel: PanelName }
   | { type: 'login'; login: Login };
@@ -110,6 +119,7 @@ export interface PageData {
   settings: Settings;
   canOpenPlatform: boolean;
   hasWarnings: boolean;
+  library: Library | null;
   searchingUpdates: boolean;
   updateResult: UpdateResult | null;
   login: Login;
@@ -127,6 +137,7 @@ export function fromNativeState(state: NativeState): PageData {
     settings: state.settings,
     canOpenPlatform: state.canOpenPlatform,
     hasWarnings: state.hasWarnings,
+    library: state.library,
     searchingUpdates: state.searchingUpdates,
     updateResult: state.updateResult,
     login: state.login,
@@ -160,6 +171,8 @@ export function applyEvent(data: PageData, event: NativeEvent): PageData {
       return { ...data, settings: event.settings, canOpenPlatform: event.canOpenPlatform };
     case 'warnings':
       return { ...data, hasWarnings: event.hasWarnings };
+    case 'library':
+      return { ...data, library: event.library };
     case 'update':
       return { ...data, searchingUpdates: event.searching, updateResult: event.result };
     case 'panel':

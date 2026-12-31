@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <optional>
@@ -40,6 +41,7 @@ enum class Query { Ready, Warnings };
 enum class Command {
     RunShouts,
     StopShouts,
+    CheckLibrary,
     RunFeeder,
     SetAutoRunShout,
     SetRunAtStartup,
@@ -58,9 +60,10 @@ inline constexpr std::array<std::pair<Query, std::string_view>, 2> queryNames { 
     { Query::Warnings, "warnings" },
 } };
 
-inline constexpr std::array<std::pair<Command, std::string_view>, 13> commandNames { {
+inline constexpr std::array<std::pair<Command, std::string_view>, 14> commandNames { {
     { Command::RunShouts, "runShouts" },
     { Command::StopShouts, "stopShouts" },
+    { Command::CheckLibrary, "checkLibrary" },
     { Command::RunFeeder, "runFeeder" },
     { Command::SetAutoRunShout, "setAutoRunShout" },
     { Command::SetRunAtStartup, "setRunAtStartup" },
@@ -111,6 +114,13 @@ struct Login {
     std::string error;  // translated, empty unless it failed
 };
 
+// the music library, as last read
+struct Library {
+    std::size_t tracks = 0;   // ready for the platform
+    std::size_t leftOut = 0;  // missing metadata : the "warnings" query tells which
+    bool sent = false;        // the platform has it
+};
+
 struct LogEntry {
     workers::Message message;
     std::int64_t time = 0;  // milliseconds since the epoch
@@ -132,6 +142,7 @@ struct State {
     settings::Settings settings;
     bool canOpenPlatform = false;
     bool hasWarnings = false;
+    std::optional<Library> library;  // once read
     bool searchingUpdates = false;
     std::optional<UpdateResult> updateResult;
     Login login;
@@ -152,6 +163,7 @@ std::string runEvent(Tab tab, bool running);
 std::string nowPlayingEvent(std::string_view shout);
 std::string settingsEvent(const settings::Settings& settings, bool canOpenPlatform);
 std::string warningsEvent(bool hasWarnings);
+std::string libraryEvent(const Library& library);
 std::string updateEvent(bool searching, const std::optional<UpdateResult>& result);
 std::string panelEvent(Panel panel);
 std::string loginEvent(const Login& login);

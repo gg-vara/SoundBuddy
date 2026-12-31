@@ -11,6 +11,7 @@ export type QueryName = 'ready' | 'warnings';
 export type CommandName =
   | 'runShouts'
   | 'stopShouts'
+  | 'checkLibrary'
   | 'runFeeder'
   | 'setAutoRunShout'
   | 'setRunAtStartup'
