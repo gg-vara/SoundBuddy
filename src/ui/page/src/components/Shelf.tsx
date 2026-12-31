@@ -305,6 +305,8 @@ export function Shelf(props: {
   createEffect(
     selectedKey,
     () => {
+      const tracks = record.querySelector('.tracks');
+      if (tracks) tracks.scrollTop = 0;
       animate(record, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1 }], { duration: 220, easing: settle });
     },
     { defer: true },

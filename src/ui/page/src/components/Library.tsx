@@ -140,32 +140,34 @@ export function Library(props: { view: View }) {
 
   return (
     <section class="panel library">
-      <div class="say" ref={words}>
-        <div class="say-text" aria-live="polite">
-          <h1>
-            <Swap text={said().headline} />
-          </h1>
-          <p class={{ failed: said().failed }}>
-            <Swap text={said().details} />
-          </p>
+      <div class="library-content">
+        <div class="say" ref={words}>
+          <div class="say-text" aria-live="polite">
+            <h1>
+              <Swap text={said().headline} />
+            </h1>
+            <p class={{ failed: said().failed }}>
+              <Swap text={said().details} />
+            </p>
+          </div>
+          <div class="say-actions">
+            <Show when={library() && !step().checks}>
+              <CheckAgain busy={busy()} onCheck={check} />
+            </Show>
+            <NextStep step={step()} busy={busy()} telling={telling()} />
+          </div>
         </div>
-        <div class="say-actions">
-          <Show when={library() && !step().checks}>
-            <CheckAgain busy={busy()} onCheck={check} />
-          </Show>
-          <NextStep step={step()} busy={busy()} telling={telling()} />
+        <div class="below" ref={below}>
+          <Shelf
+            report={props.view.snapshot().context.report}
+            exported={props.view.snapshot().context.exported}
+            onShowExported={() => props.view.send({ type: 'ui.showExported' })}
+            library={library()}
+            working={telling()}
+            outdated={said().failed && data().libraryRun.failedStep === 'reading'}
+            language={data().app.language}
+          />
         </div>
-      </div>
-      <div class="below" ref={below}>
-        <Shelf
-          report={props.view.snapshot().context.report}
-          exported={props.view.snapshot().context.exported}
-          onShowExported={() => props.view.send({ type: 'ui.showExported' })}
-          library={library()}
-          working={telling()}
-          outdated={said().failed && data().libraryRun.failedStep === 'reading'}
-          language={data().app.language}
-        />
       </div>
     </section>
   );

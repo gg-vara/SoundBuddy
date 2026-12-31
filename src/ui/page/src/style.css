@@ -278,6 +278,13 @@ main {
   scrollbar-width: thin;
   flex-direction: column;
 }
+/* what moves within never makes the page scroll */
+.library-content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
 .say {
   display: flex;
   flex-wrap: wrap;
@@ -1079,6 +1086,7 @@ th {
   overflow: auto;
   margin-top: 4px;
   scrollbar-width: thin;
+  scrollbar-gutter: stable; /* the columns stay in place from an album to the next */
 }
 .tracks table {
   font-variant-numeric: tabular-nums;
