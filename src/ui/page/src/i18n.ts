@@ -119,6 +119,7 @@ export const texts = [
   'Version %1 is ready : it will be installed at the next launch.',
   'Version',
   'Via %1',
+  'View on GitHub',
   'Waiting',
   'What I play',
   'Where is your %1?',

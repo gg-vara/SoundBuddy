@@ -74,7 +74,7 @@ export function AboutSheet(props: { view: View }) {
         <Setting icon={Code} title={t('Source code')} hint="GPL-3.0-or-later">
           <button type="button" class="button" onClick={() => props.view.send({ type: 'ui.command', name: 'openRepository' })}>
             <Icon icon={ExternalLink} />
-            {t('Open')}
+            {t('View on GitHub')}
           </button>
         </Setting>
         <Setting icon={Monitor} title={t('System')} hint={app().system} />

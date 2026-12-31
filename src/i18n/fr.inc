@@ -350,6 +350,8 @@
   "Debug" },
 { "Check",
   "Vérifier" },
+{ "View on GitHub",
+  "Voir sur GitHub" },
 { "Open",
   "Ouvrir" },
 { "Display",
