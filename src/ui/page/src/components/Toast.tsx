@@ -16,6 +16,10 @@ function wordsOf(notice: Notice): { icon: IconNode; text: string } {
   switch (notice.kind) {
     case 'unchanged':
       return { icon: Check, text: t('Checked again: nothing changed') };
+    case 'copied':
+      return notice.title === null
+        ? { icon: TriangleAlert, text: t("Couldn't copy the title") }
+        : { icon: Check, text: t('Copied: %1', notice.title) };
     case 'sameFailure':
       return { icon: TriangleAlert, text: t('Tried again: same problem') };
     case 'opened': {

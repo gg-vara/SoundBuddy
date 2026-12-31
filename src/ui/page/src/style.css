@@ -937,17 +937,11 @@ mark {
 .record-title .copy.copied {
   color: var(--ok);
 }
-.stack {
-  display: grid;
-  justify-items: start;
-}
-.stack > * {
-  grid-area: 1 / 1;
-  transition: opacity 0.12s;
-}
-.copy:not(.copied) .stack > :last-child,
-.copied .stack > :first-child {
-  opacity: 0;
+/* on its own : the line stops at the words, short of the badge */
+.copy .words {
+  display: inline-block;
+  margin-right: 5px;
+  text-decoration: underline;
 }
 
 /* what is playing, always there */

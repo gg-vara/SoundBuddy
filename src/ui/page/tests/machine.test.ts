@@ -109,6 +109,14 @@ describe('workers', () => {
   });
 });
 
+test('a title copied is told, as one which could not be', async () => {
+  const { page } = await loadedPage();
+  page.send({ type: 'ui.copied', title: 'Dummy' });
+  expect(page.getSnapshot().context.data?.notice).toEqual({ kind: 'copied', title: 'Dummy' });
+  page.send({ type: 'ui.copied', title: null });
+  expect(page.getSnapshot().context.data?.notice).toEqual({ kind: 'copied', title: null });
+});
+
 describe('menu and panels', () => {
   test('a command closes the menu, and reaches the application', async () => {
     const { page, native } = await loadedPage();

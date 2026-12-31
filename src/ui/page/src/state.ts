@@ -132,7 +132,11 @@ export interface Opened {
 }
 
 // what a click did, when nothing else on the page shows it
-export type Notice = ({ kind: 'opened' } & Opened) | { kind: 'unchanged' } | { kind: 'sameFailure' };
+export type Notice =
+  | ({ kind: 'opened' } & Opened)
+  | { kind: 'unchanged' }
+  | { kind: 'sameFailure' }
+  | { kind: 'copied'; title: string | null };
 
 // as many messages as a tab keeps, as the application
 export const maxLogEntries = 100;

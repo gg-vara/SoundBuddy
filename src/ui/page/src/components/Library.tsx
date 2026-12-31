@@ -164,6 +164,7 @@ export function Library(props: { view: View }) {
             report={props.view.snapshot().context.report}
             exported={props.view.snapshot().context.exported}
             onShowExported={() => props.view.send({ type: 'ui.showExported' })}
+            onCopied={title => props.view.send({ type: 'ui.copied', title })}
             library={library()}
             working={telling()}
             outdated={said().failed && data().libraryRun.failedStep === 'reading'}

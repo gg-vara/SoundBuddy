@@ -135,6 +135,7 @@ export function Shelf(props: {
   language: string;
   source: string; // of the library, where it is fixed
   onShowExported: () => void;
+  onCopied: (title: string | null) => void; // null when it could not be
 }) {
   // what is to be done first, unless there is nothing to do
   const [chosenFace, setChosenFace] = createSignal<Face>('incomplete');
@@ -492,7 +493,7 @@ export function Shelf(props: {
                   {titleOf(album())}
                 </h2>
                 <Show when={!isReady() && album().title}>
-                  <CopyTitle title={album().title} source={props.source} />
+                  <CopyTitle title={album().title} source={props.source} onCopied={props.onCopied} />
                 </Show>
                 <Show when={added().has(album().key)}>
                   <span class="new-badge">
@@ -638,7 +639,7 @@ function PlainRow(props: { offset: number }) {
 
 // to look for it in the music app
 // what is missing is fixed in the source : its search takes the title
-function CopyTitle(props: { title: string; source: string }) {
+function CopyTitle(props: { title: string; source: string; onCopied: (title: string | null) => void }) {
   const [copied, setCopied] = createSignal(false);
   createEffect(copied, isCopied => {
     if (!isCopied) return;
@@ -651,20 +652,17 @@ function CopyTitle(props: { title: string; source: string }) {
       type="button"
       class={['link', 'copy', { copied: copied() }]}
       title={t('Copy the album title')}
-      onClick={() => {
-        copyText(props.title).then(setCopied, () => setCopied(false));
+      onClick={async () => {
+        const { title } = props;
+        const isCopied = await copyText(title).catch(() => false);
+        setCopied(isCopied);
+        props.onCopied(isCopied ? title : null);
       }}
     >
-      {/* both at the same place : as wide as the longest, whichever is shown, for what follows to stay where it is */}
-      <span class="stack">
-        <Icon icon={Copy} />
-        <Icon icon={Check} />
-      </span>
-      <span class="stack if-room">
-        <span aria-hidden={copied() ? 'true' : 'false'}>
-          <Named text={t('Copy to look it up in %1', props.source)} />
-        </span>
-        <span aria-hidden={copied() ? 'false' : 'true'}>{t('Title copied')}</span>
+      {/* its words stay, and so does its width : the rest is told by a toast */}
+      <Icon icon={copied() ? Check : Copy} />
+      <span class="if-room">
+        <Named text={t('Copy to look it up in %1', props.source)} />
       </span>
     </button>
   );

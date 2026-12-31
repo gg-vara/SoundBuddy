@@ -30,7 +30,7 @@ export function Named(props: { text: string }) {
           return typeof value === 'string' ? null : value;
         };
         return (
-          <Show when={name()} fallback={part() as string}>
+          <Show when={name()} fallback={<span class="words">{part() as string}</span>}>
             {found => <Badge kind={found().kind} name={found().text} />}
           </Show>
         );

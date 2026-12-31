@@ -39,6 +39,7 @@ export type PageEvent =
   | { type: 'ui.stop'; tab: Tab }
   | { type: 'ui.check' }
   | { type: 'ui.showExported' }
+  | { type: 'ui.copied'; title: string | null }
   | { type: 'ui.command'; name: CommandName; argument?: unknown }
   | { type: 'ui.openMenu' }
   | { type: 'ui.closeMenu' }
@@ -89,6 +90,12 @@ export const pageMachine = setup({
           ? { ...context.data, updatesAsked: true }
           : context.data,
     }),
+    tellCopied: assign({
+      data: ({ context, event }) =>
+        context.data && event.type === 'ui.copied'
+          ? { ...context.data, notice: { kind: 'copied' as const, title: event.title } }
+          : context.data,
+    }),
     bufferEvent: assign({
       pending: ({ context, event }) => (event.type === 'native.event' ? [...context.pending, event.event] : context.pending),
     }),
@@ -128,7 +135,7 @@ export const pageMachine = setup({
 
     ready: {
       type: 'parallel',
-      on: { 'native.event': { actions: 'applyEvent' } },
+      on: { 'native.event': { actions: 'applyEvent' }, 'ui.copied': { actions: 'tellCopied' } },
       states: {
         shout: {
           initial: 'idle',
