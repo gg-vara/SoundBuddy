@@ -42,7 +42,7 @@ find_program(BUN_EXECUTABLE bun
     NO_CMAKE_FIND_ROOT_PATH
 )
 if(NOT BUN_EXECUTABLE)
-    message(FATAL_ERROR "Bun not found : it builds the user interface page (see README.md). Install it, or set BUN_EXECUTABLE to its path")
+    message(FATAL_ERROR "Bun not found : it builds the user interface page (see CONTRIBUTING.md). Install it, or set BUN_EXECUTABLE to its path")
 endif()
 
 SET(PAGE_DIR ${PROJECT_SOURCE_DIR}/src/ui/page)

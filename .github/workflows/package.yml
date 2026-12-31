@@ -96,7 +96,7 @@ jobs:
           # Bun and .NET, installed for Windows, stay reachable
           path-type: inherit
 
-      - name: Prerequisites (prerequisites/msys2, as README.md)
+      - name: Prerequisites (prerequisites/msys2, as CONTRIBUTING.md)
         run: pacman -S --needed --noconfirm $(sed 's/#.*//' prerequisites/msys2/*.txt)
 
       - uses: oven-sh/setup-bun@v2

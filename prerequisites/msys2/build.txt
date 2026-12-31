@@ -1,4 +1,4 @@
-# build : toolchain and release tooling, for MSYS2 CLANG64 (see README.md)
+# build : toolchain and release tooling, for MSYS2 CLANG64 (see CONTRIBUTING.md)
 mingw-w64-clang-x86_64-clang        # compiler, with libc++
 mingw-w64-clang-x86_64-lld          # linker
 mingw-w64-clang-x86_64-llvm         # llvm-ar, llvm-rc...

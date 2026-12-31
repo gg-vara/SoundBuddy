@@ -1,4 +1,4 @@
-# clang-tidy : static analysis, read by clangd in editors (see README.md).
+# clang-tidy : static analysis, read by clangd in editors (see CONTRIBUTING.md).
 # Whole families of checks, minus the ones that are matters of taste, or noise for this code base.
 Checks: >
   -*,

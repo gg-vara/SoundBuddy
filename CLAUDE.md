@@ -1,6 +1,6 @@
 # SoundBuddy
 
-Desktop companion of [SoundVitrine](https://github.com/gg-vara/SoundVitrine) : publishes an iTunes / Music library and what is playing. C++20 with a native window hosting a web page (WebView2, WKWebView). See `README.md` for the details.
+Desktop companion of [SoundVitrine](https://github.com/gg-vara/SoundVitrine) : publishes an iTunes / Music library and what is playing. C++20 with a native window hosting a web page (WebView2, WKWebView). See `README.md` for what it does, `CONTRIBUTING.md` for how to build, test and release it.
 
 ## Never
 

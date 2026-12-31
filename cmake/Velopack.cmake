@@ -87,7 +87,7 @@ find_program(DOTNET_EXECUTABLE dotnet
     HINTS "$ENV{ProgramFiles}/dotnet" "C:/Program Files/dotnet" "/usr/local/share/dotnet" "/opt/homebrew/bin"
 )
 if(NOT DOTNET_EXECUTABLE)
-    message(STATUS ".NET SDK not found : velopack_pack and velopack_publish targets will not work (see README.md)")
+    message(STATUS ".NET SDK not found : velopack_pack and velopack_publish targets will not work (see CONTRIBUTING.md)")
 endif()
 
 # arguments of cmake/velopack/vpk.cmake, common to packaging and publishing
@@ -137,7 +137,7 @@ elseif(APPLE)
         -DRUNTIME=${VELOPACK_RUNTIME}
         -DPACK_DIR=$<TARGET_BUNDLE_DIR:appExec>
         -DICON=${ICONS_BUILD_DIR}/package.icns
-        # Velopack signs the bundle and the installer, then has them notarized, as these variables tell (see README.md) :
+        # Velopack signs the bundle and the installer, then has them notarized, as these variables tell (see CONTRIBUTING.md) :
         # left out, the packages are not signed, which Gatekeeper refuses
         "-DSIGN_APP_IDENTITY=$ENV{APPLE_CERT_APP_CODE_SIGN_IDENTITY}"
         "-DSIGN_INSTALL_IDENTITY=$ENV{APPLE_CERT_INSTALL_SIGN_IDENTITY}"

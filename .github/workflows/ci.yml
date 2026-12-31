@@ -1,5 +1,5 @@
 # Builds SoundBuddy and runs its tests, on Windows and macOS, with the prerequisites and the presets
-# a developer uses (see README.md). Windows also lints : clang-tidy (SOUNDBUDDY_LINT) and Biome (page-lint test).
+# a developer uses (see CONTRIBUTING.md). Windows also lints : clang-tidy (SOUNDBUDDY_LINT) and Biome (page-lint test).
 name: CI
 
 on:
@@ -36,7 +36,7 @@ jobs:
           # Bun and .NET, installed for Windows, stay reachable
           path-type: inherit
 
-      - name: Prerequisites (prerequisites/msys2, as README.md)
+      - name: Prerequisites (prerequisites/msys2, as CONTRIBUTING.md)
         run: pacman -S --needed --noconfirm $(sed 's/#.*//' prerequisites/msys2/*.txt)
 
       - uses: oven-sh/setup-bun@v2
@@ -59,13 +59,13 @@ jobs:
         with:
           submodules: true
 
-      - name: Prerequisites (prerequisites/Brewfile, as README.md)
+      - name: Prerequisites (prerequisites/Brewfile, as CONTRIBUTING.md)
         # .NET comes with the runner
         env:
           HOMEBREW_BUNDLE_CASK_SKIP: dotnet-sdk
         run: brew bundle --file prerequisites/Brewfile
 
-      - name: Homebrew LLVM first, as README.md
+      - name: Homebrew LLVM first, as CONTRIBUTING.md
         run: echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
 
       # the version the page declares (packageManager), rather than Homebrew's

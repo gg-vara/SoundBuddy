@@ -1,4 +1,4 @@
-# clang-format : code layout, read by clangd and editors (see README.md).
+# clang-format : code layout, read by clangd and editors (see CONTRIBUTING.md).
 # Google style, adjusted to the existing code to keep reformatting small.
 BasedOnStyle: Google
 

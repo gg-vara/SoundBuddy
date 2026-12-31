@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2018-2026 Guillaume Vara <guillaume.vara@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# SoundBuddy : configured from CMakePresets.json, with the toolchain files of toolchains/ (see README.md)
+# SoundBuddy : configured from CMakePresets.json, with the toolchain files of toolchains/ (see CONTRIBUTING.md)
 cmake_minimum_required(VERSION 3.25)
 
 set(GITHUB_REPO_OWNER "gg-vara")
 set(GITHUB_REPO_NAME "SoundBuddy")
 
-# the version of a release is bumped here (see README.md)
+# the version of a release is bumped here (see CONTRIBUTING.md)
 project(${GITHUB_REPO_NAME} VERSION 0.20.1
     DESCRIPTION "Small companion app that feeds SoundVitrine with iTunes / Music library metadata"
     HOMEPAGE_URL https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}

@@ -18,7 +18,7 @@
             "name": "windows",
             "hidden": true,
             "inherits": "base",
-            "description": "MSYS2 CLANG64, MSYS2_ROOT environment variable must point to the MSYS2 installation (see README.md)",
+            "description": "MSYS2 CLANG64, MSYS2_ROOT environment variable must point to the MSYS2 installation (see CONTRIBUTING.md)",
             "toolchainFile": "${sourceDir}/toolchains/msys2.cmake",
             "environment": {
                 "PATH": "$env{MSYS2_ROOT}/clang64/bin;$env{MSYS2_ROOT}/usr/bin;$penv{PATH}"
@@ -33,7 +33,7 @@
             "name": "macos",
             "hidden": true,
             "inherits": "base",
-            "description": "Homebrew LLVM; to sign and notarize packages, APPLE_CERT_APP_CODE_SIGN_IDENTITY, APPLE_CERT_INSTALL_SIGN_IDENTITY and APPLE_NOTARY_PROFILE environment variables (see README.md)",
+            "description": "Homebrew LLVM; to sign and notarize packages, APPLE_CERT_APP_CODE_SIGN_IDENTITY, APPLE_CERT_INSTALL_SIGN_IDENTITY and APPLE_NOTARY_PROFILE environment variables (see CONTRIBUTING.md)",
             "toolchainFile": "${sourceDir}/toolchains/osx.cmake",
             "condition": {
                 "type": "equals",

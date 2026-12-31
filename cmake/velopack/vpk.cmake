@@ -19,7 +19,7 @@ cmake_minimum_required(VERSION 3.25)
 #
 
 if(NOT DOTNET)
-    message(FATAL_ERROR ".NET SDK not found : it runs Velopack's CLI (see README.md)")
+    message(FATAL_ERROR ".NET SDK not found : it runs Velopack's CLI (see CONTRIBUTING.md)")
 endif()
 
 # CLI of the tools manifest (.config/dotnet-tools.json), found from the working directory

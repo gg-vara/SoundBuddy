@@ -1,2 +1,2 @@
-# runtime : libraries the app links to and ships with, for MSYS2 CLANG64 (see README.md)
+# runtime : libraries the app links to and ships with, for MSYS2 CLANG64 (see CONTRIBUTING.md)
 # none : libc++ comes with the compiler (build.txt), and the user interface runs in WebView2, part of Windows
