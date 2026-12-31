@@ -4,14 +4,19 @@
 // A text which changes without jumping : the previous one goes up and away while the next arrives
 import { createEffect } from 'solid-js';
 import { animate, settle } from '../animations';
+import { Named } from './Badge';
 
-export function Swap(props: { text: string }) {
+// "named" : the applications in it as badges
+export function Swap(props: { text: string; named?: boolean }) {
   let host!: HTMLSpanElement;
   let current!: HTMLSpanElement;
+  let shown: Node[] = []; // copies of what is, for when it leaves
 
   createEffect(
     () => props.text,
     (text, previous) => {
+      const before = shown;
+      shown = [...current.cloneNode(true).childNodes];
       // also told again without having changed
       if (!previous || previous === text) return;
 
@@ -20,7 +25,7 @@ export function Swap(props: { text: string }) {
       const leaving = document.createElement('span');
       leaving.className = 'swap-previous';
       leaving.ariaHidden = 'true';
-      leaving.textContent = previous;
+      leaving.append(...before);
       host.append(leaving);
 
       animate(leaving, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 100, easing: 'ease-in' }).finished.then(
@@ -29,12 +34,11 @@ export function Swap(props: { text: string }) {
       );
       animate(current, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1 }], { duration: 260, delay: 90, easing: settle });
     },
-    { defer: true },
   );
 
   return (
     <span class="swap" ref={host}>
-      <span ref={current}>{props.text}</span>
+      <span ref={current}>{props.named ? <Named text={props.text} /> : props.text}</span>
     </span>
   );
 }

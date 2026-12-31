@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Where the music comes from : what each source is good for, and how that goes
-import { Disc3, Music, Radio } from 'lucide';
+import { Disc3, Radio } from 'lucide';
 import { createMemo, For, Show } from 'solid-js';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { isTrack } from '../state';
 import { loaded, type View } from '../view';
+import { Badge } from './Badge';
 import { Icon } from './Icon';
 
 interface Progress {
@@ -39,10 +40,7 @@ export function Sources(props: { view: View }) {
         <For each={data().sources} keyed={source => source.id}>
           {source => (
             <li>
-              <span class="source-name">
-                <Icon icon={Music} />
-                {source().name}
-              </span>
+              <Badge kind="source" name={source().name} />
               <Show when={source().library}>
                 <span class="source-role">
                   <Icon icon={Disc3} />

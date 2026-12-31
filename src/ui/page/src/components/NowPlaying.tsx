@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { regionState } from '../machine';
 import { isTrack, sourceFor, trackProgress } from '../state';
 import { loaded, type View } from '../view';
+import { Badge } from './Badge';
 import { Icon } from './Icon';
 
 export function NowPlaying(props: { view: View }) {
@@ -81,7 +82,7 @@ export function NowPlaying(props: { view: View }) {
         <strong>{title()}</strong> <span class="details">{details()}</span>
       </div>
       <Show when={isTrack(shout())}>
-        <span class="via">{t('Via %1', sourceFor(data(), 'listening'))}</span>
+        <Badge kind="source" name={sourceFor(data(), 'listening')} title={t('Via %1', sourceFor(data(), 'listening'))} />
       </Show>
       <button
         type="button"

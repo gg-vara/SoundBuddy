@@ -5,6 +5,7 @@
 import type { JSX } from '@solidjs/web';
 import type { IconNode } from 'lucide';
 import { Show } from 'solid-js';
+import { Named } from './Badge';
 import { Icon } from './Icon';
 
 export function Setting(props: { icon: IconNode; title: string; hint?: string; failed?: boolean; children?: JSX.Element }) {
@@ -14,7 +15,9 @@ export function Setting(props: { icon: IconNode; title: string; hint?: string; f
       <div class="setting-text" role="status">
         <span>{props.title}</span>
         <Show when={props.hint}>
-          <span class={['hint', { failed: props.failed }]}>{props.hint}</span>
+          <span class={['hint', { failed: props.failed }]}>
+            <Named text={props.hint ?? ''} />
+          </span>
         </Show>
       </div>
       {props.children}

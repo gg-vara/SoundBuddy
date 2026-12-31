@@ -148,7 +148,7 @@ export function Library(props: { view: View }) {
               <Swap text={said().headline} />
             </h1>
             <p class={{ failed: said().failed }}>
-              <Swap text={said().details} />
+              <Swap text={said().details} named />
             </p>
           </div>
           <div class="say-actions">

@@ -407,7 +407,6 @@ h1 {
   list-style: none;
 }
 .sources li,
-.source-name,
 .source-role {
   display: flex;
   align-items: center;
@@ -416,12 +415,8 @@ h1 {
   flex-wrap: wrap;
   gap: 2px 16px;
 }
-.source-name,
 .source-role {
   gap: 5px;
-}
-.source-name {
-  font-weight: 600;
 }
 .count.live {
   color: var(--bg);
@@ -460,6 +455,29 @@ h1 {
     color 0.2s;
 }
 /* how many, beside what it counts */
+/* an application : round, as figures are square, and buttons bigger */
+.name-badge {
+  display: inline-flex;
+  /* on the line of the words around, the icon aside */
+  align-items: baseline;
+  gap: 4px;
+  flex: none;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  font-size: 0.93em;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  color: var(--text);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.name-badge svg,
+.name-badge img {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  align-self: center;
+}
 .count {
   padding: 1px 5px;
   font-size: 12px;
@@ -882,11 +900,8 @@ mark {
   margin-left: 6px;
   color: #cdb6be;
 }
-.via {
-  flex: none;
-  padding: 1px 7px;
-  font-size: 12px;
-  background: rgba(255, 255, 255, 0.14);
+.now .name-badge {
+  color: #fff;
 }
 .now button:focus-visible {
   outline-color: var(--sticker);

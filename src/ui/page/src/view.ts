@@ -6,6 +6,7 @@ import { createSignal } from 'solid-js';
 import type { Actor } from 'xstate';
 import { setTranslations } from './i18n';
 import type { PageEvent, PageSnapshot, pageMachine } from './machine';
+import { namesOf, setNames } from './names';
 import type { PageData } from './state';
 
 export interface View {
@@ -22,6 +23,7 @@ export function createView(page: Actor<typeof pageMachine>): View {
     const { data } = next.context;
     if (data) {
       setTranslations(data.translations);
+      setNames(namesOf(data));
       document.documentElement.lang = data.app.language; // for screen readers to read it as it is
     }
     setSnapshot(next);

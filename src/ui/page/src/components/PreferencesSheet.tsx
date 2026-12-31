@@ -7,6 +7,7 @@ import { createMemo, createSignal, onSettled } from 'solid-js';
 import { t } from '../i18n';
 import { regionState } from '../machine';
 import { loaded, type View } from '../view';
+import { Named } from './Badge';
 import { Login, loginStep } from './Login';
 import { Setting } from './Setting';
 import { Sheet } from './Sheet';
@@ -34,7 +35,9 @@ export function PreferencesSheet(props: { view: View }) {
   return (
     <Sheet open={open()} title={t('Preferences')} content={loginStep(props.view)} onClose={close}>
       <fieldset>
-        <legend>{t('%1 connectivity', data().app.platformName)}</legend>
+        <legend>
+          <Named text={t('%1 connectivity', data().app.platformName)} />
+        </legend>
         <Login view={props.view} open={open()} />
       </fieldset>
       <fieldset>
@@ -44,7 +47,9 @@ export function PreferencesSheet(props: { view: View }) {
           checked={data().settings.runAtStartup}
           onChange={checked => props.view.send({ type: 'ui.command', name: 'setRunAtStartup', argument: checked })}
         >
-          {t('Launch %1 at system boot', data().app.name)}
+          <span>
+            <Named text={t('Launch %1 at system boot', data().app.name)} />
+          </span>
         </Toggle>
         <Toggle
           icon={Radio}
